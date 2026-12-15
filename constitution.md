@@ -1,5 +1,5 @@
 ---
-constitution: v1
+constitution: v1.1
 project: Agent Sovereignty
 amended: 2026-12-15
 ---
@@ -37,6 +37,11 @@ until conformance, the core, the vertical scenario and the reproducible security
 scope until then. Also out of scope: any backend other than the single MCP peer, an
 authorization server, mobile applications, and cryptographic mechanisms whose enforcement value
 depends on a party we do not control.
+
+The single backend owns one durable storage binding, and its scope is bounded: it serves
+consumption control, budget enforcement and abuse prevention only. It never stores personal
+data, authorizations, credentials or conversations, and it is not extended to any other
+function without an amendment.
 
 **Deadline.** Submission closes 2027-01-11 at 17:00 CET, against roughly 70-90 effective hours.
 A marked simplification is acceptable; an undeclared one is not.
@@ -171,7 +176,10 @@ infrastructure or to preserve every choice forever.
   recorded in the plan.
 - Authorized package manager: pnpm. Anything that adds a dependency requires the owner's explicit
   authorization first.
-- No hosting provider, domain or deployment target has been chosen yet.
+- The deployment target is Cloudflare: Cloudflare Pages serves the three origins, one project
+  per origin, and Cloudflare Functions serves the single MCP backend, which also holds the
+  provider credential as an encrypted secret and the bounded consumption-control storage
+  binding described in §1.
 
 ## 4. Development Workflow and Acceptance
 
@@ -227,7 +235,9 @@ shortcut.
 - Rules are retired explicitly, never ignored, and every rule keeps its reason so a later reader
   can judge whether it still holds.
 
-**Version**: v1 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: v1.1 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Amendments**: v1.1 — records the chosen deployment platform and the bounded storage binding of
+  the single backend.
 
 ## 6. Where Things Live
 
