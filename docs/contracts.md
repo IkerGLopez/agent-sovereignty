@@ -81,3 +81,150 @@ satisfy these contracts (`core/labels`, `core/policy`, `core/crypto`, `core/atte
 - `INV-14` is conditional on `[D3]` and the T-004 PoC result: the default path edits no runtime
   module (`docs/evidence/T-004-mediation-poc.md`, checksum diff empty), and the write-confirmation
   surface observed to work is `engine.actions.execute` (ladder step (a)).
+
+## 5. Trust model — root of authority, key pinning, chain validation, binding, expiry, nonce/replay (T-012)
+
+Status: **written before any authorization code exists** (plan.md T-012, requirement family `CRY-01`…`CRY-06`).
+The contract names and frozen constants live in `core/crypto/trust-model.js` (JSDoc typedefs and
+frozen constants only, no mechanism). Nothing in this section verifies, signs, pins or replays
+anything: **T-013** implements attenuation and offline chain verification, **T-014**/**T-018**
+revocation and its signed list, **T-028** the key lifecycle, **T-019** the write gate.
+
+### 5.1 Root of authority (`CRY-01`)
+
+The root of authority is the **issuing origin's Ed25519 key pair** (RFC 8032). Its public key is
+published by that origin as a static document on its own origin, over HTTPS with CORS, and the
+verifier **pins** it. The document path and field names are chosen and **frozen here**:
+
+| Item | Frozen value |
+| --- | --- |
+| Key document path | `/.well-known/agent-sovereignty-keys.json` on the issuing origin (`WELL_KNOWN_KEY_DOCUMENT_PATH`) |
+| Document fields | `issuer`, `serial`, `keys[]`, `signature` (`KEY_DOCUMENT_FIELDS`) |
+| `issuer` | Canonical issuing origin; must equal the origin the document was fetched from |
+| `serial` | Monotonic integer; a document whose `serial` is older than the last accepted one is refused |
+| `keys[]` entry fields | `kid`, `alg`, `public_key_jwk`, `not_before`, `not_after` (`KEY_ENTRY_FIELDS`) |
+| `alg` | `Ed25519` only; no in-house primitive (`[CONST §2.VII]`) |
+| `public_key_jwk` | RFC 8037 OKP JWK `{kty: "OKP", crv: "Ed25519", x: "<base64url-unpadded 32-byte raw public key>"}` |
+| `signature` | Ed25519 over the RFC 8785 canonical serialisation of the document without `signature`, by the newest listed key |
+| `kid` naming scheme | `agent-sovereignty-<yyyy>-<mm>-<first 8 lowercase hex digits of the SHA-256 of the raw 32-byte public key>`, pattern `KID_PATTERN` — derived from key material only, never from a subject, a label value or another low-entropy input |
+| Revocation list path | `/.well-known/agent-sovereignty-revocation.json` on the issuing origin (`WELL_KNOWN_REVOCATION_LIST_PATH`, `REV-07`) |
+
+**The same issuer key** that roots the delegation chain signs the revocation list (`REV-07`), so
+authenticity of the list derives from the chain the verifier already trusts and no second trust
+anchor is introduced. The verifier consults the key document and the revocation list of the
+issuer of the capability's root key only, never a third party's.
+
+**`[P7]` backend rule, as recorded in D-T009-2:** the backend **pins the root public key and never
+takes it from the request**. The T-009 spike endpoint took the public key from the request; that
+shape is not carried into this model — a caller-supplied key is never a trust anchor.
+
+### 5.2 Key pinning and the trust-on-first-use limit (`CRY-01`)
+
+For one issuing origin the verifier keeps an `IssuerPin`: a pin state, the pinned public keys by
+`kid`, and the last accepted key-document `serial`. The three states are frozen as
+`PINNING_STATES`:
+
+| State | Meaning |
+| --- | --- |
+| `unpinned` | The verifier has never seen this origin. The first fetch pins the published key and records the result as `first-use-pinned` |
+| `pinned` | The published key resolves by `kid` to a key already pinned for this origin |
+| `refused` | The published key differs from the pinned key and the owner has not re-pinned: refusal with the distinct reason code `key-changed` |
+
+**Only a `kid` rotation is an accepted change** (`CRY-01`, `CRY-09`): the document lists the old and
+the new key with overlapping `not_before`/`not_after` validity, the verifier resolves the key by
+`kid`, and a retired `kid` verifies nothing newly issued. A different key under a new or unchanged
+`kid` is refused until the owner re-pins — the verifier never silently adopts a changed key.
+
+**`[L14]` — the first-use limit, stated next to the claim:** the issuing origin's public key is
+pinned **on first use** from the `.well-known` document; a verifier that has never seen the origin
+**cannot distinguish the real key from an attacker's on that first fetch**. Pinning protects every
+fetch after the first, not the first one. `UT-CRY-01` asserts that a verifier which has never seen
+the origin **records** this limit; no text may present pinning as authenticating the first fetch.
+
+### 5.3 Chain validation, attenuation and the token format (`CRY-02`, `CRY-03`)
+
+**Chain validation is offline** (`CRY-03`): the verifier replays the authorization to the pinned
+root key of `kid` with no network call and checks that **every hop narrows**. A chain that verifies
+offline is accepted; a hop that widens is refused (`chain-invalid`); re-ordering or dropping a hop
+breaks verification. Each hop narrows (`INV-8`): the result permits a subset of the input permits,
+widening is impossible and not merely refused politely.
+
+The A→B→C path has **one fixed attenuation hop** (`CRY-02`): B attenuates A's authorization for C
+exactly once (`FIXED_ATTENUATION_HOPS = 1`). The holder never supplies the ambient facts for
+audience, action and purpose — the authorizer supplies them (`CRY-02`), which is why a widening
+request cannot be laundered through caller-supplied context.
+
+**Format: Biscuit** per **D-T009-2** (`TOKEN_FORMAT = "biscuit"`, `@biscuit-auth/biscuit-wasm`
+0.6.0). **No dual-format adapter (S-x)**: there is one token format in P0. The minimal
+Ed25519-signed statement chain is **documented only**, as the fallback that was not taken; no code
+path selects between two formats. `CRY-10`/`INV-26` (a session certificate confers no permission)
+and `PT-ATT-01…03` apply to the Biscuit format unchanged.
+
+### 5.4 Binding to origin, action and purpose (`CRY-04`)
+
+Every authorization is bound to the **recipient origin**, the **action** and the **purpose**
+(`REQUIRED_AUTHORIZATION_CLAIMS`: `kid`, `origin`, `action`, `purpose`, `exp`, `jti`,
+`requestDigest`). A token issued for origin C and action `quote` is refused at origin B
+(`origin-mismatch`) or for action `book` (`action-mismatch`); a purpose mismatch is refused with
+`purpose-mismatch`. Each mismatch has its own reason code and the three are never collapsed into a
+single generic refusal. SD-JWT's `cnf`/`aud`+`nonce` is a design reference only.
+
+### 5.5 Expiry and clock skew (`CRY-05`)
+
+`exp` is **required** on every authorization — a token without `exp` is refused, never unbounded —
+and `nbf` is optional (`OPTIONAL_AUTHORIZATION_CLAIMS`). The clock-skew tolerance is
+**`CLOCK_SKEW_SECONDS = 120`** and it applies across the **whole trust model**: `exp` and `nbf` of an
+authorization, the revocation list's `ttl`/`next_update`, and `not_before`/`not_after` of a
+published issuer key. This inherits `REV-05`. Expired tokens are refused with `expired`, tokens
+before `nbf` with `not-yet-valid`; a boundary case **inside** the declared skew is accepted and one
+**outside** it is refused. A disconnected verifier is bounded by expiry (`[L8]`).
+
+### 5.6 Nonce and replay (`CRY-06`)
+
+Every authorization carries a per-invocation nonce (`jti`) **bound to the request digest**: a nonce
+replayed with a different request digest is refused. A replayed nonce inside the validity window is
+refused with `nonce-replayed` when the seen-nonce cache survived.
+
+**Reads are best-effort and bounded by expiry.** The seen-nonce cache lives in module scope in the
+stateless serverless function and is lost on cold start, so read replay protection there is
+best-effort and the risk window is the validity window (`INV-20`). **`[L16]`, stated next to the
+claim:** a stateless function cannot prevent replay inside the validity window without a durable
+store or an idempotent operation, so expiry is the outer bound of the risk; the test asserts this
+documented behaviour, not a stronger claim.
+
+**Writes are T-019's gate, not this section's.** A write does not tolerate that window: `REV-09`
+admits a write only when the operation is idempotent by construction and keyed by the capability
+identifier (S-k: no durable replay store, a database is out of scope by `[CONST §1]`), binds the
+single-use nonce to the request digest, and denies every other write (`[L21]`, `INV-24`). A receipt
+is never accepted as an authorization, a capability or a nonce (`INV-25`).
+
+### 5.7 Reserved reason codes
+
+`TRUST_MODEL_REASON_CODES` freezes the names this model reserves: `first-use-pinned` (a record, not
+a refusal), `key-changed`, `key-document-invalid`, `signature-invalid`, `chain-invalid`, `revoked`,
+`status-unknown`, `origin-mismatch`, `action-mismatch`, `purpose-mismatch`, `expired`,
+`not-yet-valid`, `nonce-replayed`. Revocation-list failure codes (rollback, staleness, missing
+`ttl`, unreachable, list signature) belong to `REV-07`/`REV-08` and T-018 and are frozen there.
+
+### 5.8 Limits bound to these guarantees
+
+- **`[L14]`** — trust-on-first-use key pinning: the first fetch of an issuing origin's key cannot be
+authenticated (see §5.2).
+- **`[L16]`** — expiry-bounded read replay in a stateless function; writes require the `REV-09` gate
+(see §5.6).
+- **`[L9]`/`[L17]`** — Ed25519 support in WebCrypto is not universal across browsers, so these
+guarantees hold for the one supported primary browser (Chrome 159 and Firefox 152 pass the T-003
+probe, `docs/evidence/T-003-ed25519-webcrypto.md`) and other browsers degrade gracefully and are
+not guaranteed. A verifier in Node or in the MCP backend is not affected by this limit.
+- **`[L8]`** — a disconnected verifier cannot learn of a revocation it never sees and is bounded by
+  expiry.
+
+### 5.9 Tests specified by this model
+
+Both are **specified, not yet implemented**: this task writes the model; the tests land with the
+mechanisms of T-013 and T-014.
+
+| Test | Requirement | What it asserts | Expected outcome | Status |
+| --- | --- | --- | --- | --- |
+| `UT-CRY-01` | `CRY-01` | "First fetch pins the key; a different key afterwards produces `deny` with a distinct reason code; a verifier that has never seen the origin records the first-use limit" | First fetch moves the origin from `unpinned` to `pinned` and records `first-use-pinned`; a different published key afterwards yields `deny` with `key-changed` (distinct from every other reason code); the record of the first-use limit (`[L14]`) is present | specified, not yet implemented |
+| `UT-CRY-05` | `CRY-05` | "Expired or not-yet-valid tokens are refused; boundary cases follow the declared skew" | A token past `exp` by more than `CLOCK_SKEW_SECONDS` is refused with `expired`, one before `nbf` by more than the skew with `not-yet-valid`; the boundary inside the 120 s skew is accepted and the boundary outside it is refused | specified, not yet implemented |

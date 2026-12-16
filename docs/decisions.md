@@ -73,3 +73,25 @@ still needs its own `[D5]` authorisation; until the owner grants it, the hand-wr
 authorised path. The `[P7]` backend pins the root public key; it never takes it from the request as
 the spike endpoint does. `CRY-10`/`INV-26` (a session certificate confers no permission) and
 `PT-ATT-01…03` (attenuation never widens) apply to the Biscuit format unchanged.
+
+## D-T012-1 — Crypto trust model frozen before any authorization code (T-012, 2026-12-16)
+
+Recorded at T-012: the trust model of plan.md T-012 (`CRY-01`…`CRY-06`) is written down in
+`docs/contracts.md` §5 and frozen as contract-only constants in `core/crypto/trust-model.js`, with
+no authorization, verification, signing, pinning or chain code in the repository yet (T-013 onward
+implements it). The `[P6]` decision package of the T-012 row is **resolved by D-T009-2**: the token
+format is Biscuit, with the Ed25519 statement chain documented as fallback only.
+
+| Item | Recorded value |
+| --- | --- |
+| Root of authority (`CRY-01`) | The issuing origin's Ed25519 key pair (RFC 8032); its public key is published on its own origin at `/.well-known/agent-sovereignty-keys.json` with fields `issuer`, `serial`, `keys[]` (`kid`, `alg`, `public_key_jwk`, `not_before`, `not_after`), `signature`; the same issuer key signs the revocation list |
+| `kid` naming scheme | `agent-sovereignty-<yyyy>-<mm>-<first 8 lowercase hex of the SHA-256 of the raw 32-byte public key>` |
+| Pinning and the TOFU limit (`CRY-01`) | First fetch pins the key (states `unpinned`/`pinned`/`refused`); a different key afterwards is refused with `key-changed` until the owner re-pins; only an overlapping `kid` rotation is an accepted change; the `[L14]` first-use limit is stated next to the claim |
+| Backend key source (`[P7]`, D-T009-2) | The backend pins the root public key and never takes it from the request |
+| Chain validation and token format (`CRY-03`, `CRY-02`) | Offline replay to the pinned root key of `kid`, every hop narrows (`INV-8`), one fixed attenuation hop on the A→B→C path; format **Biscuit** per D-T009-2 (`@biscuit-auth/biscuit-wasm` 0.6.0), no dual-format adapter (S-x), Ed25519 statement chain documented only |
+| Binding (`CRY-04`) | Every authorization is bound to recipient origin, action and purpose |
+| Expiry and clock skew (`CRY-05`) | `exp` required, optional `nbf`, `CLOCK_SKEW_SECONDS = 120` s across the whole trust model, inheriting `REV-05` |
+| Nonce and replay (`CRY-06`) | Per-invocation nonce (`jti`) bound to the request digest; reads best-effort and bounded by expiry (`[L16]`); writes are T-019's gate (`REV-09`, `[L21]`) |
+| Revocation list path (`REV-07`) | `/.well-known/agent-sovereignty-revocation.json` on the issuing origin |
+| Tests specified | `UT-CRY-01`, `UT-CRY-05` — specified, not yet implemented |
+| Status | **decided** (model frozen before implementation); the `[P6]` package is resolved by D-T009-2 |
