@@ -37,6 +37,17 @@
 //      `CHANNEL_DISPOSITIONS` — one disposition per channel (mediated / refused, the four static
 //      rows of simplification S-o carrying the declared limit `[L19]`) — together with the one
 //      persistence guard for the storage/cookie row, `installStorageGuard`.
+//   5. Concurrency (MED-07, T-027) — the install keeps one immutable **state snapshot**
+//      (`./state.js`): `{ revision, policy, revoked, claims }`. Every decision reads one
+//      snapshot, and the effect claim (the capability whose effect is in flight) is committed
+//      into a snapshot derived from that same snapshot in one synchronous step, so there is no
+//      check-then-use window. Four parallel mediations of one capability each get a decision
+//      over the same snapshot but at most one effect; a revocation or policy change landing
+//      while an effect is in flight bumps the generation, so the next effect is re-evaluated on
+//      the current snapshot and denied; a decision taken before the change is recognisably
+//      stale (`mediation-state-changed`) and a state change injected during the decision itself
+//      denies rather than proceeding. `controller.snapshot()` exposes the current frozen view,
+//      `controller.setPolicy()` and `controller.revoke()` are the two state-change surfaces.
 //
 // POLICY DELEGATION. This module does not re-implement policy: it reads the declaration through
 // `adapters/policy-source` (our additive `sovereign_policy` key) and every decision is
@@ -53,8 +64,13 @@
 // LIMITS (declared, not hidden):
 //   - The layer mediates what the runtime reaches through the wrapped instance surfaces and
 //     through `window.fetch`. Channels the runtime never opens are static disposition rows with
-//     the declared limit `[L19]` and no executed assertion (S-o, `./channels.js`); concurrency
-//     snapshotting (MED-07) is added to this module by T-027.
+//     the declared limit `[L19]` and no executed assertion (S-o, `./channels.js`).
+//   - The state snapshot is per install (one engine and its fetch wrapper) and holds the
+//     revocation list bounded to 512 exact-match entries; revocation entries constrain the
+//     request's intent id, destination origin, operation, action and purpose — never a payload
+//     value (INV-13). The storage guard of `./channels.js` keeps its own install-time policy
+//     snapshot. The layer adds no timer and no remote call (NFR-09); the runtime's own
+//     `maxConcurrency: 4` and 90 s composition deadline bound the work one install sees.
 //   - A permitted cross-origin hop reissues the request from the resolved URL and the call's
 //     `init`; a `Request` object's own headers are not replayed on the hop, and a body that is a
 //     one-shot stream cannot be replayed (the platform's fetch fails closed). A 3xx with no
@@ -73,9 +89,21 @@ import { mediate } from "../../core/policy/index.js";
 import { loadPolicy } from "../policy-source/index.js";
 import { MediationRefusal } from "./refusal.js";
 import { CHANNEL_DISPOSITIONS, installStorageGuard } from "./channels.js";
+import {
+  capabilityOf,
+  initialSnapshot,
+  matchesRevocation,
+  publicSnapshot,
+  validateRevocation,
+  withClaim,
+  withPolicy,
+  withRevocation,
+  withoutClaim,
+} from "./state.js";
 
 export { MediationRefusal } from "./refusal.js";
 export { CHANNEL_DISPOSITIONS, CHANNEL_REASON_CODES, installStorageGuard } from "./channels.js";
+export { REVOCATION_FIELDS } from "./state.js";
 
 /** The reason codes this adapter returns for its own envelope refusals (frozen, stable). */
 export const ENFORCEMENT_REASON_CODES = Object.freeze({
@@ -85,6 +113,9 @@ export const ENFORCEMENT_REASON_CODES = Object.freeze({
   UNPARSABLE_RETURNED_DATA: "mediation-unparsable-returned-data",
   ADAPTER_ERROR: "mediation-adapter-error",
   REDIRECT_LIMIT: "mediation-redirect-limit",
+  CAPABILITY_IN_FLIGHT: "mediation-capability-in-flight",
+  CAPABILITY_REVOKED: "mediation-capability-revoked",
+  STATE_CHANGED: "mediation-state-changed",
 });
 
 /**
@@ -182,7 +213,7 @@ function describeRequest(input, init, base) {
  * @param {object} [options.fetchHost] The object holding `fetch` (`window` in a browser; defaults
  *   to `globalThis`).
  * @returns {object} A controller with `receipts`, `attributions`, `intents()`, `open()`,
- *   `filterSlyData()`, `policySource`, `uninstall()`.
+ *   `filterSlyData()`, `snapshot()`, `setPolicy()`, `revoke()`, `policySource`, `uninstall()`.
  */
 export function installEnforcement(engine, options = {}) {
   if (!engine || typeof engine !== "object") {
@@ -206,6 +237,10 @@ export function installEnforcement(engine, options = {}) {
       ? Object.freeze({ ok: true, reasonCode: "policy-loaded", policy: options.policy })
       : loadPolicy({ manifest: options.manifest ?? (engine.top ? engine.top.manifest : undefined), network: options.network ?? null });
   const policy = policySource.ok ? policySource.policy : null;
+
+  // The immutable state snapshot (MED-07): every decision reads one snapshot and every effect
+  // commits its claim into a snapshot derived from that same snapshot, synchronously.
+  let state = initialSnapshot(policy);
 
   /** The attributable intent id of a sub-surface, or "" when this install has none. */
   function scoped(suffix) {
@@ -324,7 +359,33 @@ export function installEnforcement(engine, options = {}) {
       payloadRef: typeof destination.payloadRef === "string" ? destination.payloadRef : `ref:${operation}:${origin}`,
       intentId,
     });
-    const result = mediate(policy, request);
+    // One snapshot for the whole decision (MED-07): revocation first, then the policy.
+    const snapshot = state;
+    if (matchesRevocation(snapshot.revoked, request)) {
+      const receipt = refuseDestination({
+        decision: "deny",
+        reasonCode: ENFORCEMENT_REASON_CODES.CAPABILITY_REVOKED,
+        labelsInvolved: freezeNames(request.labels),
+        intentId: request.intentId,
+        operation,
+        destinationOrigin: origin,
+      });
+      return Object.freeze({ ok: false, result: null, receipt });
+    }
+    const result = mediate(snapshot.policy, request);
+    // A state change during the decision (a policy getter, a reentrant hook) means the decision
+    // and the intent would act on different states: refuse instead of proceeding on it.
+    if (state !== snapshot) {
+      const receipt = refuseDestination({
+        decision: "deny",
+        reasonCode: ENFORCEMENT_REASON_CODES.STATE_CHANGED,
+        labelsInvolved: result.labelsInvolved,
+        intentId: result.intentId,
+        operation,
+        destinationOrigin: origin,
+      });
+      return Object.freeze({ ok: false, result, receipt });
+    }
     if (result.decision !== "allow") {
       const receipt = refuseDestination({
         decision: result.decision,
@@ -347,6 +408,7 @@ export function installEnforcement(engine, options = {}) {
       payloadRef: request.payloadRef,
       decision: result.decision,
       reasonCode: result.reasonCode,
+      decisionRevision: snapshot.revision,
       request: Object.freeze(request),
     });
     intentByOrigin.set(origin, intent);
@@ -365,8 +427,81 @@ export function installEnforcement(engine, options = {}) {
         payloadRef: intent.payloadRef,
         decision: intent.decision,
         reasonCode: intent.reasonCode,
+        decisionRevision: intent.decisionRevision,
       }),
     );
+  }
+
+  /**
+   * The one pre-effect gate (MED-07): read one snapshot, re-evaluate the request on it and, when
+   * it allows, claim the capability's effect in a snapshot derived from that same snapshot. The
+   * whole step is synchronous, so no other mediation can interleave between the decision and the
+   * claim: that is the absence of a check-then-use window. A revocation, a policy change, a stale
+   * decision (the decision's generation is not the current one), a reentrant state change during
+   * the decision, an already in-flight claim for the same capability or any non-`allow` policy
+   * decision refuses. `decisionRevision` is the snapshot generation the authorising decision was
+   * taken over (`open()`); omit it when the decision is taken here.
+   */
+  function beginEffect(request, decisionRevision) {
+    const snapshot = state;
+    if (matchesRevocation(snapshot.revoked, request)) {
+      return Object.freeze({
+        ok: false,
+        decision: "deny",
+        reasonCode: ENFORCEMENT_REASON_CODES.CAPABILITY_REVOKED,
+        labelsInvolved: freezeNames(request.labels),
+        intentId: request.intentId,
+      });
+    }
+    const result = mediate(snapshot.policy, request);
+    if (state !== snapshot) {
+      return Object.freeze({
+        ok: false,
+        decision: "deny",
+        reasonCode: ENFORCEMENT_REASON_CODES.STATE_CHANGED,
+        labelsInvolved: result.labelsInvolved,
+        intentId: result.intentId,
+      });
+    }
+    if (result.decision !== "allow") {
+      return Object.freeze({
+        ok: false,
+        decision: result.decision,
+        reasonCode: result.reasonCode,
+        labelsInvolved: result.labelsInvolved,
+        intentId: result.intentId,
+      });
+    }
+    if (typeof decisionRevision === "number" && decisionRevision !== snapshot.revision) {
+      return Object.freeze({
+        ok: false,
+        decision: "deny",
+        reasonCode: ENFORCEMENT_REASON_CODES.STATE_CHANGED,
+        labelsInvolved: result.labelsInvolved,
+        intentId: result.intentId,
+      });
+    }
+    const { key, summary } = capabilityOf(request);
+    if (snapshot.claims.has(key)) {
+      return Object.freeze({
+        ok: false,
+        decision: "deny",
+        reasonCode: ENFORCEMENT_REASON_CODES.CAPABILITY_IN_FLIGHT,
+        labelsInvolved: result.labelsInvolved,
+        intentId: result.intentId,
+      });
+    }
+    state = withClaim(snapshot, key, summary);
+    return Object.freeze({
+      ok: true,
+      decision: result.decision,
+      reasonCode: result.reasonCode,
+      labelsInvolved: result.labelsInvolved,
+      intentId: result.intentId,
+      release() {
+        state = withoutClaim(state, key);
+      },
+    });
   }
 
   /**
@@ -456,7 +591,8 @@ export function installEnforcement(engine, options = {}) {
         payloadRef: `ref:re-entry:${key}`,
         intentId: reentryIntentId,
       });
-      const result = mediate(policy, request);
+      // The re-entry decision reads the current snapshot's policy (MED-07).
+      const result = mediate(state.policy, request);
       if (result.decision === "allow") {
         fields.push([key, value]);
       } else {
@@ -667,8 +803,21 @@ export function installEnforcement(engine, options = {}) {
     let currentUrl = described.url;
     let currentMethod = described.method;
     let hops = 0;
+    // The claim of the hop whose request is currently in flight (MED-07); released as soon as
+    // that request settles, so a hop chain stays sequential and a failed fetch leaks nothing.
+    let pendingRelease = null;
     for (;;) {
-      const response = await originalFetch.call(fetchHost, currentInput, currentInit);
+      let response;
+      try {
+        response = await originalFetch.call(fetchHost, currentInput, currentInit);
+      } catch (error) {
+        if (pendingRelease) pendingRelease();
+        throw error;
+      }
+      if (pendingRelease) {
+        pendingRelease();
+        pendingRelease = null;
+      }
       const status = response && typeof response.status === "number" ? response.status : 0;
       if (!REDIRECT_STATUSES.has(status)) return response;
       let location = null;
@@ -719,8 +868,10 @@ export function installEnforcement(engine, options = {}) {
         intentId: hopIntentId,
         payloadRef: `ref:redirect:${targetOrigin}`,
       };
-      const decided = mediate(policy, hopRequest);
-      if (decided.decision !== "allow") {
+      // The hop is an effect of its own: decided and claimed on one snapshot (MED-07), so a
+      // revocation or policy change in flight denies the hop too.
+      const decided = beginEffect(hopRequest);
+      if (!decided.ok) {
         const receipt = refuseRedirect({
           decision: decided.decision,
           reasonCode: decided.reasonCode,
@@ -735,6 +886,7 @@ export function installEnforcement(engine, options = {}) {
         throw new MediationRefusal(receipt, "redirect");
       }
       if (hops >= MAX_REDIRECT_HOPS) {
+        decided.release();
         const receipt = refuseRedirect({
           decision: "deny",
           reasonCode: ENFORCEMENT_REASON_CODES.REDIRECT_LIMIT,
@@ -779,6 +931,7 @@ export function installEnforcement(engine, options = {}) {
       currentInit = nextInit;
       currentUrl = targetUrl;
       currentMethod = nextMethod;
+      pendingRelease = decided.release;
     }
   }
 
@@ -809,48 +962,53 @@ export function installEnforcement(engine, options = {}) {
       });
       throw new MediationRefusal(receipt, "request");
     }
-    // Re-evaluated on the current state immediately before the effect.
-    const result = mediate(policy, intent.request);
-    if (result.decision !== "allow") {
-      const receipt = refuseRequest({
-        decision: result.decision,
-        reasonCode: result.reasonCode,
-        labelsInvolved: result.labelsInvolved,
-        intentId: result.intentId,
-        destinationOrigin: described.origin,
-        url: truncateUrl(described.url),
-        method: described.method,
-      });
-      throw new MediationRefusal(receipt, "request");
-    }
     if (typeof originalFetch !== "function") {
       const receipt = refuseRequest({
         decision: "deny",
         reasonCode: ENFORCEMENT_REASON_CODES.ADAPTER_ERROR,
         labelsInvolved: [],
-        intentId: result.intentId,
+        intentId: intent.intentId,
         destinationOrigin: described.origin,
         url: truncateUrl(described.url),
         method: described.method,
       });
       throw new MediationRefusal(receipt, "request");
     }
-    boundedPush(
-      attributions,
-      Object.freeze({
-        url: described.url,
-        method: described.method,
-        operation: intent.operation,
+    // Re-evaluated on the current state snapshot immediately before the effect, and the effect
+    // claim committed into that same snapshot in one synchronous step (MED-07).
+    const effect = beginEffect(intent.request, intent.decisionRevision);
+    if (!effect.ok) {
+      const receipt = refuseRequest({
+        decision: effect.decision,
+        reasonCode: effect.reasonCode,
+        labelsInvolved: effect.labelsInvolved,
+        intentId: effect.intentId,
         destinationOrigin: described.origin,
-        intentId: result.intentId,
-        decision: result.decision,
-        reasonCode: result.reasonCode,
-      }),
-    );
-    // The request is issued with `redirect: "manual"` and every 3xx is evaluated as a new
-    // destination; the original Response is returned untouched when no hop is refused, so
-    // response semantics (including a readable streamed body) are preserved (MED-05, MED-08).
-    return performWithRedirects({ input, init, described, intent });
+        url: truncateUrl(described.url),
+        method: described.method,
+      });
+      throw new MediationRefusal(receipt, "request");
+    }
+    try {
+      boundedPush(
+        attributions,
+        Object.freeze({
+          url: described.url,
+          method: described.method,
+          operation: intent.operation,
+          destinationOrigin: described.origin,
+          intentId: effect.intentId,
+          decision: effect.decision,
+          reasonCode: effect.reasonCode,
+        }),
+      );
+      // The request is issued with `redirect: "manual"` and every 3xx is evaluated as a new
+      // destination; the original Response is returned untouched when no hop is refused, so
+      // response semantics (including a readable streamed body) are preserved (MED-05, MED-08).
+      return await performWithRedirects({ input, init, described, intent });
+    } finally {
+      effect.release();
+    }
   }
 
   if (fetchHost) fetchHost.fetch = enforcedFetch;
@@ -868,6 +1026,29 @@ export function installEnforcement(engine, options = {}) {
     open,
     intents,
     filterSlyData,
+    /** The current frozen state snapshot of this install (MED-07): no values, no internal map. */
+    snapshot() {
+      return publicSnapshot(state);
+    },
+    /**
+     * Replace the declaration: a new state generation (MED-07). A decision taken over an older
+     * generation is stale and denies with `mediation-state-changed`. Returns the new snapshot.
+     */
+    setPolicy(nextPolicy) {
+      state = withPolicy(state, nextPolicy);
+      return publicSnapshot(state);
+    },
+    /**
+     * Revoke a capability (MED-07): exact-match fields `intentId`, `destinationOrigin`,
+     * `operation`, `action`, `purpose`. A malformed or empty entry throws `TypeError`. Returns
+     * the new snapshot; the next effect re-evaluates on it and denies with
+     * `mediation-capability-revoked`.
+     */
+    revoke(entry) {
+      const revocation = validateRevocation(entry);
+      state = withRevocation(state, revocation);
+      return publicSnapshot(state);
+    },
     get installed() {
       return installed;
     },
