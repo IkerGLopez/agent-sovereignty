@@ -310,3 +310,14 @@ export function evaluate(options) {
     decision: chain.ok === true && status.ok === true ? "allow" : "deny",
   });
 }
+
+// T-018 (S9, REV-07/REV-08): the signed revocation list and its authenticated update live in
+// ./list.js and reuse MAX_STALENESS_SECONDS above. Re-exported here so the browser verifier and
+// the MCP backend import one module.
+export {
+  LIST_REASON_CODES,
+  fetchRevocationList,
+  revocationEntryDigest,
+  signRevocationList,
+  verifyRevocationList,
+} from "./list.js";
