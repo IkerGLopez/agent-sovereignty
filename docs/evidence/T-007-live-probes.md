@@ -63,7 +63,8 @@ point at origins that do not exist.
 Fix applied to `scripts/live-probes.mjs` (only the classifier; every check id and the pass/fail
 rule are unchanged): the manifest is parsed first, the URL-valued strings are collected from the
 parsed JSON, loopback hosts (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) are reported on an `INFO`
-line instead of failing the mixed-content check, and any other `http://` URL still fails it.
+line instead of failing the mixed-content check, and any other `http://` URL still fails it. The
+classifier is pinned by `node scripts/live-probes.mjs --self-test`: 4/4 cases pass, exit 0.
 
 Second run, same origin, after the classifier change:
 

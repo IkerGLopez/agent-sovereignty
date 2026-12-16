@@ -3,6 +3,7 @@
 //
 // Usage:
 //   node scripts/live-probes.mjs --origin https://<project>.pages.dev [--origin ...] [--path /]
+//   node scripts/live-probes.mjs --self-test
 //
 // CT-MAN-01: agent-manifest.json is reachable over HTTPS, answers 200, parses as JSON and carries
 //            an Access-Control-Allow-Origin header.
@@ -20,6 +21,7 @@ const KERNEL = path.join(ROOT, "vendor", "runtime", "kernel.js");
 
 function usage() {
   console.log("Usage: node scripts/live-probes.mjs --origin https://<project>.pages.dev [--origin ...]");
+  console.log("       node scripts/live-probes.mjs --self-test");
 }
 
 function parseArgs(argv) {
@@ -154,8 +156,56 @@ async function probeOrigin(origin) {
   }
 }
 
-const origins = parseArgs(process.argv.slice(2));
-for (const origin of origins) await probeOrigin(origin);
-const failed = results.filter((item) => !item.ok);
-console.log((failed.length === 0 ? "OK" : "FAILED") + ": " + (results.length - failed.length) + "/" + results.length + " live checks passed");
-process.exitCode = failed.length === 0 ? 0 : 1;
+// Self-test of the manifest URL classifier, the only part of this script that runs without a live
+// origin. It pins the three outcomes T-007 depends on: https-only, declared loopback peers, and a
+// public http:// artifact URL that must fail CT-SEC-01.
+function selfTest() {
+  const cases = [
+    {
+      name: "an https-only manifest has no insecure and no loopback URL",
+      manifest: { networks: [{ name: "n", hocon: "https://origin.example/n.network.json" }], allowed_peers: [] },
+      expect: { insecure: [], loopback: [] },
+    },
+    {
+      name: "declared localhost peers count as loopback, not as insecure artifact URLs",
+      manifest: { allowed_peers: ["http://localhost:8082", "http://localhost:8083"] },
+      expect: { insecure: [], loopback: ["http://localhost:8082", "http://localhost:8083"] },
+    },
+    {
+      name: "a public http:// artifact URL is reported as insecure",
+      manifest: { networks: [{ name: "n", hocon: "http://origin.example/n.network.json" }], llm_router: { base_url: "https://api.example/v1" } },
+      expect: { insecure: ["http://origin.example/n.network.json"], loopback: [] },
+    },
+    {
+      name: "a malformed URL string does not throw",
+      manifest: { allowed_peers: ["http://[bad"] },
+      expect: { insecure: ["http://[bad"], loopback: [] },
+    },
+  ];
+  const sort = (list) => [...list].sort().join(",");
+  let failures = 0;
+  for (const item of cases) {
+    let got;
+    try {
+      got = classifyManifestUrls(item.manifest);
+    } catch (error) {
+      got = { insecure: [], loopback: [], error: error.message };
+    }
+    const ok = !got.error && sort(got.insecure) === sort(item.expect.insecure) && sort(got.loopback) === sort(item.expect.loopback);
+    if (!ok) failures++;
+    console.log((ok ? "PASS" : "FAIL") + " [self-test] " + item.name + (ok ? "" : " (got insecure=[" + got.insecure.join(",") + "] loopback=[" + got.loopback.join(",") + "]" + (got.error ? " error=" + got.error : "") + ")"));
+  }
+  console.log((failures === 0 ? "OK" : "FAILED") + ": self-test " + (cases.length - failures) + "/" + cases.length + " cases passed");
+  return failures === 0 ? 0 : 1;
+}
+
+const argv = process.argv.slice(2);
+if (argv.includes("--self-test")) {
+  process.exitCode = selfTest();
+} else {
+  const origins = parseArgs(argv);
+  for (const origin of origins) await probeOrigin(origin);
+  const failed = results.filter((item) => !item.ok);
+  console.log((failed.length === 0 ? "OK" : "FAILED") + ": " + (results.length - failed.length) + "/" + results.length + " live checks passed");
+  process.exitCode = failed.length === 0 ? 0 : 1;
+}
