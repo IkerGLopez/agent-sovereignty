@@ -134,12 +134,13 @@ call or the 50-subrequest budget, which are `SUB-QUOTA-01` (T-050).
    position 7" until the prefix was stripped. The root public key is supplied by the caller in this
    spike; the `[P7]` backend pins it.
 
-## Open owner decision
+## Owner decision (resolved)
 
 `[P6]` and S-x: if the spike passes, Biscuit is adopted as `[P6]` proposes, and T-013 keeps the
-Ed25519 statement chain **unless the spike passes and the owner confirms**. The spike passes; the
-owner confirmation to switch T-013 to Biscuit (and to accept the ~859 KB gzipped browser payload
-and the loader above) is still owed and is recorded as pending in `odd/tasks/phase0.md`.
+Ed25519 statement chain **unless the spike passes and the owner confirms**. The spike passed and the
+owner confirmed: **T-013 adopts Biscuit** (D-T009-2 of `docs/decisions.md`, 2026-12-16), accepting
+the ~859 KB gzipped browser payload and the loader above. The Ed25519 statement chain remains the
+documented fallback only.
 
 ## Reproduce
 

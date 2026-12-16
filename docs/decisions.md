@@ -49,5 +49,27 @@ and the Pages Function for the T-009 spike, the owner answered "Dale" and confir
 | Function evidence | `functions/api/biscuit-verify.js` on `agent-sovereignty-t009-spike.pages.dev`; 6/6 checks; 200 verifications inside one invocation under the Free plan 10 ms CPU limit (< 0.05 ms each) |
 | Verdict | **PASS** on both sides of the boundary, with the caveats recorded in `docs/evidence/T-009-biscuit-spike.md` (published entry does not load under the Pages Functions bundler; a browser needs a bundler or the same loader; `PublicKey.fromString` takes bare hex) |
 
-Open: `[P6]`/S-x asks the owner to confirm whether T-013 adopts Biscuit instead of the minimal
-Ed25519-signed statement chain, accepting the ~859 KB gzipped browser payload and the loader.
+Resolved by D-T009-2 below.
+
+## D-T009-2 — Owner confirms `[P6]`: T-013 adopts Biscuit (S-x, 2026-12-16)
+
+Owner answer: **option A, adopt Biscuit**. The T-009 spike passed on both sides of the boundary, and
+the owner confirms the S-x condition that switches the delegation-token format: **T-013 implements
+the delegation tokens with `@biscuit-auth/biscuit-wasm` 0.6.0**, and the session certificate of S-m
+reuses that same format. The minimal Ed25519-signed statement chain stays documented as the
+fallback only, not the P0 format.
+
+What the owner accepted with this choice, as measured in `docs/evidence/T-009-biscuit-spike.md`:
+
+| Accepted cost | Measured value |
+| --- | --- |
+| Browser payload | 2,353,828 B wasm raw, **859,221 B gzip**; runtime payload 2,457,292 B raw / 870,579 B gzip |
+| Loader on both sides | The published entry does not load under the Pages Functions bundler; the Function and any unbundled page instantiate the published `.wasm` with the published glue by hand (`functions/api/biscuit-verify.js`, `scripts/biscuit-probe.mjs`) |
+| Function bundle | Deploys on the Pages Free plan with the wasm inside; 200 verifications in one invocation stay under the 10 ms CPU limit (< 0.05 ms each) |
+
+Bound by this decision for the coming tasks: S-x still forbids a dual token-format adapter in P0, so
+there is one format, Biscuit. Adding a bundler to ship the browser side is a **new dependency** and
+still needs its own `[D5]` authorisation; until the owner grants it, the hand-written loader is the
+authorised path. The `[P7]` backend pins the root public key; it never takes it from the request as
+the spike endpoint does. `CRY-10`/`INV-26` (a session certificate confers no permission) and
+`PT-ATT-01…03` (attenuation never widens) apply to the Biscuit format unchanged.
