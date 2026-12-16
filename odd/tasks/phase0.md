@@ -80,7 +80,7 @@ required". If the spike fails the fallback is the minimal Ed25519-signed stateme
 
 T1 | plan T-000 — pin the spec baseline, vendor runtime + two conformance scripts, write `docs/spec-baseline.md` | S1 | inline | commit: 2f3174faaa4b |
 T2 | plan T-001 — three-origin static skeleton (manifest, network JSON, links.json, per-site runtime) | S2 | inline | commit: 8f71c9e26c29 |
-T3 | plan T-002 — `scripts/conformance.mjs` offline harness with broken-manifest self-test | S3 | inline | commit: |
+T3 | plan T-002 — `scripts/conformance.mjs` offline harness with broken-manifest self-test | S3 | inline | commit: 6e6f8c04356a |
 T4 | plan T-003 — Ed25519 WebCrypto browser compatibility evidence record | S4 | inline | commit: |
 T5 | plan T-004 — mediation PoC P-1…P-5 on unmodified runtime, checksum diff + result table (gate G0) | S5, S6 | inline | commit: |
 T6 | plan T-005 — `docs/threat-model.md` with `[G#]`, `[L#]` and planned tests | S7 | inline | commit: |

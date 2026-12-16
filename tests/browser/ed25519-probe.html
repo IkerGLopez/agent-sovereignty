@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>WebCrypto Ed25519 probe (T-003)</title>
+  </head>
+  <body>
+    <pre id="out">running...</pre>
+    <script type="module">
+      // T-003 probe: does this browser offer Ed25519 through WebCrypto (crypto.subtle)?
+      // Posts the observed facts as JSON to /result (served by scripts/ed25519-probe.mjs).
+      const results = {
+        userAgent: navigator.userAgent,
+        secureContext: window.isSecureContext,
+        checks: {},
+        error: null,
+      };
+      const data = new TextEncoder().encode("agent-sovereignty T-003 probe");
+      let pair = null;
+      let signature = null;
+
+      async function check(name, fn) {
+        try {
+          results.checks[name] = { ok: true, value: await fn() };
+        } catch (error) {
+          results.checks[name] = { ok: false, error: String((error && error.message) || error) };
+        }
+      }
+
+      try {
+        await check("subtle-present", () => Boolean(crypto && crypto.subtle));
+        await check("generateKey-Ed25519-nonextractable", async () => {
+          pair = await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"]);
+          return {
+            privateType: pair.privateKey.type,
+            privateExtractable: pair.privateKey.extractable,
+            publicExtractable: pair.publicKey.extractable,
+            publicAlgorithm: pair.publicKey.algorithm,
+          };
+        });
+        await check("sign-Ed25519", async () => {
+          signature = await crypto.subtle.sign({ name: "Ed25519" }, pair.privateKey, data);
+          return { bytes: signature.byteLength };
+        });
+        await check("verify-Ed25519", async () => crypto.subtle.verify({ name: "Ed25519" }, pair.publicKey, signature, data));
+        await check("verify-tampered-is-false", async () => {
+          const tampered = new Uint8Array(signature);
+          tampered[0] ^= 1;
+          return (await crypto.subtle.verify({ name: "Ed25519" }, pair.publicKey, tampered, data)) === false;
+        });
+        await check("export-public-key-raw", async () => {
+          const raw = await crypto.subtle.exportKey("raw", pair.publicKey);
+          return { bytes: raw.byteLength };
+        });
+        await check("export-public-key-spki", async () => {
+          const spki = await crypto.subtle.exportKey("spki", pair.publicKey);
+          return { bytes: spki.byteLength };
+        });
+        await check("export-private-key-refused", async () => {
+          try {
+            await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+            return { exported: true };
+          } catch (error) {
+            return { exported: false, name: error.name };
+          }
+        });
+      } catch (error) {
+        results.error = String((error && error.stack) || error);
+      }
+
+      document.getElementById("out").textContent = JSON.stringify(results, null, 2);
+      await fetch("/result", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(results),
+      });
+    </script>
+  </body>
+</html>
