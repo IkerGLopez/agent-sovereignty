@@ -278,3 +278,6 @@ export function mediate(policy, request, context) {
     return resultOf("deny", REASON_CODES.UNPARSABLE_INPUT, EMPTY, "");
   }
 }
+
+// T-019: the write gate and the request-digest nonce binding (REV-09, RCP-08), same module surface.
+export { WRITE_GATE_REASON_CODES, admitWrite, admitRead } from "./write-gate.js";
