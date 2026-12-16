@@ -64,5 +64,68 @@
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
     "public_mcp_facade": false
+  },
+  "sovereign_policy": {
+    "version": 1,
+    "rules": [
+      {
+        "match": {
+          "operation": "read",
+          "labels": []
+        },
+        "decision": "allow"
+      },
+      {
+        "match": {
+          "operation": "read",
+          "labels": [
+            "public"
+          ]
+        },
+        "decision": "allow"
+      },
+      {
+        "match": {
+          "operation": "read",
+          "labels": [
+            "internal"
+          ]
+        },
+        "decision": "require_consent"
+      },
+      {
+        "match": {
+          "operation": "share",
+          "labels": [
+            "public"
+          ]
+        },
+        "decision": "allow"
+      },
+      {
+        "match": {
+          "operation": "share",
+          "labels": [
+            "internal"
+          ]
+        },
+        "decision": "require_consent"
+      },
+      {
+        "match": {
+          "operation": "share",
+          "labels": [
+            "pii"
+          ]
+        },
+        "decision": "deny"
+      },
+      {
+        "match": {
+          "operation": "write"
+        },
+        "decision": "require_consent"
+      }
+    ]
   }
 }
