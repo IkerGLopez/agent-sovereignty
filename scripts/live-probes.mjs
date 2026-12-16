@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// Live probes CT-MAN-01 and CT-SEC-01 (T-007 / T-050) against one or more deployed origins.
+//
+// Usage:
+//   node scripts/live-probes.mjs --origin https://<project>.pages.dev [--origin ...] [--path /]
+//
+// CT-MAN-01: agent-manifest.json is reachable over HTTPS, answers 200, parses as JSON and carries
+//            an Access-Control-Allow-Origin header.
+// CT-SEC-01: every public artifact (manifest, <network>.network.json, links.json, runtime/index.js)
+//            is served over HTTPS with a CORS header and no mixed content.
+// Companion checks printed with the same run: the network validates in the runtime's validator,
+// links.json is version 1 and the page answers 200. Exit code 0 only when every check passes.
+
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const KERNEL = path.join(ROOT, "vendor", "runtime", "kernel.js");
+
+function usage() {
+  console.log("Usage: node scripts/live-probes.mjs --origin https://<project>.pages.dev [--origin ...]");
+}
+
+function parseArgs(argv) {
+  const origins = [];
+  while (argv.length) {
+    const arg = argv.shift();
+    if (arg === "--origin") {
+      const value = argv.shift();
+      if (!value) { usage(); process.exit(2); }
+      origins.push(value.replace(/\/$/, ""));
+    } else {
+      usage();
+      process.exit(2);
+    }
+  }
+  if (origins.length === 0) { usage(); process.exit(2); }
+  return origins;
+}
+
+const results = [];
+function check(ok, id, message) {
+  results.push({ ok, id, message });
+  console.log((ok ? "PASS" : "FAIL") + " [" + id + "] " + message);
+}
+
+async function getText(url) {
+  const response = await fetch(url, { redirect: "manual" });
+  const text = await response.text().catch(() => "");
+  return { status: response.status, headers: response.headers, text };
+}
+
+async function probeOrigin(origin) {
+  let parsed;
+  try { parsed = new URL(origin); } catch { check(false, "CT-SEC-01", origin + ": not a URL"); return; }
+  check(parsed.protocol === "https:", "CT-SEC-01", origin + ": origin scheme is https");
+
+  // CT-MAN-01: the manifest, over HTTPS, with CORS, parseable.
+  let manifest = null;
+  try {
+    const res = await getText(origin + "/agent-manifest.json");
+    const cors = res.headers.get("access-control-allow-origin");
+    check(res.status === 200, "CT-MAN-01", origin + "/agent-manifest.json answers 200 (got " + res.status + ")");
+    check(Boolean(cors), "CT-MAN-01", origin + "/agent-manifest.json has Access-Control-Allow-Origin" + (cors ? " (" + cors + ")" : ""));
+    check(!/http:\/\//.test(res.text.match(/https?:\/\/[^"\s]+/g)?.join(" ") || ""), "CT-SEC-01", origin + "/agent-manifest.json has no http:// artifact URLs");
+    try {
+      manifest = JSON.parse(res.text);
+      check(true, "CT-MAN-01", origin + "/agent-manifest.json parses as JSON");
+    } catch (error) {
+      check(false, "CT-MAN-01", origin + "/agent-manifest.json does not parse: " + error.message);
+    }
+  } catch (error) {
+    check(false, "CT-MAN-01", origin + "/agent-manifest.json could not be fetched: " + error.message);
+  }
+
+  // The remaining public artifacts: HTTPS + CORS (CT-SEC-01).
+  const networkName = manifest?.networks?.[0]?.name || null;
+  const artifacts = ["/links.json", "/runtime/index.js"];
+  if (networkName) artifacts.push("/" + networkName + ".network.json");
+  for (const artifact of artifacts) {
+    const url = origin + artifact;
+    try {
+      const res = await getText(url);
+      const cors = res.headers.get("access-control-allow-origin");
+      check(res.status === 200 && Boolean(cors), "CT-SEC-01", url + " answers 200 with CORS (status " + res.status + ", CORS " + (cors || "missing") + ")");
+    } catch (error) {
+      check(false, "CT-SEC-01", url + " could not be fetched: " + error.message);
+    }
+  }
+
+  // Companion checks: the network validates, links.json is version 1 and the page answers.
+  if (manifest && networkName) {
+    try {
+      const res = await getText(origin + "/" + networkName + ".network.json");
+      const network = JSON.parse(res.text);
+      const kernel = await import(new URL("file://" + KERNEL).href);
+      const validation = kernel.validateNetwork(new kernel.AgentNetwork(network, networkName));
+      check(validation.errors.length === 0, "CT-SEC-01", origin + "/" + networkName + ".network.json validateNetwork() errors=" + validation.errors.length + (validation.errors.length ? " :: " + validation.errors.join("; ") : ""));
+    } catch (error) {
+      check(false, "CT-SEC-01", origin + "/" + networkName + ".network.json did not validate: " + error.message);
+    }
+    try {
+      const res = await getText(origin + "/links.json");
+      const links = JSON.parse(res.text);
+      check(links.version === 1, "CT-SEC-01", origin + "/links.json version === 1");
+    } catch (error) {
+      check(false, "CT-SEC-01", origin + "/links.json does not parse: " + error.message);
+    }
+  }
+  try {
+    const res = await getText(origin + "/");
+    check(res.status === 200, "CT-SEC-01", origin + "/ answers 200");
+  } catch (error) {
+    check(false, "CT-SEC-01", origin + "/ could not be fetched: " + error.message);
+  }
+}
+
+const origins = parseArgs(process.argv.slice(2));
+for (const origin of origins) await probeOrigin(origin);
+const failed = results.filter((item) => !item.ok);
+console.log((failed.length === 0 ? "OK" : "FAILED") + ": " + (results.length - failed.length) + "/" + results.length + " live checks passed");
+process.exitCode = failed.length === 0 ? 0 : 1;
