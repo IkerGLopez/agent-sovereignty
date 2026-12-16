@@ -95,3 +95,17 @@ format is Biscuit, with the Ed25519 statement chain documented as fallback only.
 | Revocation list path (`REV-07`) | `/.well-known/agent-sovereignty-revocation.json` on the issuing origin |
 | Tests specified | `UT-CRY-01`, `UT-CRY-05` — specified, not yet implemented |
 | Status | **decided** (model frozen before implementation); the `[P6]` package is resolved by D-T009-2 |
+
+## D-T014-1 — Declared max-staleness policy profile for the revocation list (T-014, 2026-12-16)
+
+Recorded at T-014 (S5, REV-03/REV-04/REV-08): no standard fixes a staleness limit for a status
+list, so the bound is **our declared verifier policy profile, not a normative requirement**.
+
+| Item | Recorded value |
+| --- | --- |
+| Profile constant | `MAX_STALENESS_SECONDS = 3600` in `core/revocation/index.js` (one hour) |
+| Rule | A revocation list is refused with `list-stale` once `now` is past `issued_at + min(publisher ttl, MAX_STALENESS_SECONDS)` by more than `CLOCK_SKEW_SECONDS` (120 s), or past `next_update` by more than the same skew |
+| Order of precedence | The publisher's `ttl`/`next_update` comes **first**: a shorter declared `ttl` refuses sooner and this profile never extends it; the profile only **caps** a longer one |
+| Why 3600 s | Long enough for a statically rewritten `.well-known` file served from a CDN, short enough that a revoked short-lived capability cannot hide behind a long publisher `ttl` |
+| Fail-closed | Missing `ttl` (`list-ttl-missing`), unreachable list (`list-unreachable`), unparsable list (`list-malformed`) and a **shorter** publisher `ttl` all refuse; the availability cost is the accepted trade-off `[L15]` |
+| Applied where | The single platform-neutral `checkStatus` predicate (`core/revocation`), so the browser verifier and the MCP backend of T-018/T-032 apply it identically |
