@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Receipts cross-environment probe (T-015)</title>
+  </head>
+  <body>
+    <pre id="out">running...</pre>
+    <script type="module">
+      // T-015 cross-environment check: a receipt signed in Node verifies in the browser, and a
+      // receipt signed in the browser is posted back for Node to verify.
+      // /input (served by scripts/receipts-probe.mjs) carries the Node public key (raw bytes),
+      // one Node-signed receipt and a two-entry Node provenance chain.
+      // /result carries the observed checks plus the browser-signed receipt, the browser public
+      // key (raw bytes) and the browser-extended chain, for the runner to verify in Node.
+      const results = {
+        userAgent: navigator.userAgent,
+        secureContext: window.isSecureContext,
+        checks: {},
+        browserSignedReceipt: null,
+        browserPublicKeyRaw: null,
+        browserChain: null,
+        browserCanonical: null,
+        error: null,
+      };
+
+      const ED25519 = { name: "Ed25519" };
+
+      function toBase64Url(bytes) {
+        let binary = "";
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function fromBase64Url(text) {
+        const padded = text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (text.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      }
+
+      async function check(name, fn) {
+        const started = performance.now();
+        try {
+          results.checks[name] = {
+            ok: true,
+            value: await fn(),
+            ms: Math.round((performance.now() - started) * 100) / 100,
+          };
+        } catch (error) {
+          results.checks[name] = {
+            ok: false,
+            error: String((error && error.message) || error),
+            ms: Math.round((performance.now() - started) * 100) / 100,
+          };
+        }
+      }
+
+      try {
+        await check("subtle-present", () => Boolean(globalThis.crypto && globalThis.crypto.subtle));
+
+        const receipts = await import("/core/receipts/index.js");
+        const { canonicalize, issue, record, validateChain, verify } = receipts;
+
+        const input = await (await fetch("/input")).json();
+
+        let nodePublicKey = null;
+        await check("import-node-public-key-raw", async () => {
+          nodePublicKey = await crypto.subtle.importKey(
+            "raw",
+            fromBase64Url(input.nodePublicKeyRaw),
+            ED25519,
+            true,
+            ["verify"],
+          );
+          return { algorithm: nodePublicKey.algorithm.name };
+        });
+
+        await check("verify-node-signed-receipt", async () => ({
+          verified: await verify(input.nodeSignedReceipt, nodePublicKey),
+        }));
+
+        await check("reject-node-tampered-receipt", async () => {
+          const tampered = {
+            canonical: input.nodeSignedReceipt.canonical.replace('"deny"', '"allow"'),
+            signature: input.nodeSignedReceipt.signature,
+          };
+          return { tamperedDistinct: tampered.canonical !== input.nodeSignedReceipt.canonical, verified: await verify(tampered, nodePublicKey) };
+        });
+
+        await check("validate-node-chain", async () => ({ result: { ...(await validateChain(input.nodeChain, nodePublicKey)) } }));
+
+        await check("reject-node-chain-reordered", async () => {
+          const reordered = [...input.nodeChain].reverse();
+          return { result: { ...(await validateChain(reordered, nodePublicKey)) } };
+        });
+
+        await check("canonicalize-jcs-sample", () => ({
+          canonical: canonicalize({ b: 1, a: 2, numbers: [1e21, -0, 333333333.33333329] }),
+        }));
+
+        await check("reject-low-entropy-commitment", async () => {
+          const rec = record(
+            {
+              decision: "deny",
+              reasonCode: "default-deny",
+              labelsInvolved: ["postcode"],
+              intentId: "intent-probe",
+              payload: { postcode: "SW1A 1AA" },
+            },
+            { now: Date.UTC(2026, 11, 16, 12, 0, 0) },
+          );
+          const canonical = canonicalize(rec);
+          return { leaked: canonical.includes("SW1A 1AA") };
+        });
+
+        // Browser signs a two-entry chain with its own key, for Node to verify.
+        let browserKeyPair = null;
+        await check("generate-browser-ed25519-key", async () => {
+          browserKeyPair = await crypto.subtle.generateKey(ED25519, false, ["sign", "verify"]);
+          const raw = new Uint8Array(await crypto.subtle.exportKey("raw", browserKeyPair.publicKey));
+          results.browserPublicKeyRaw = toBase64Url(raw);
+          return { rawBytes: raw.byteLength, privateExtractable: browserKeyPair.privateKey.extractable };
+        });
+
+        await check("browser-signs-chain", async () => {
+          const first = await issue(
+            { decision: "deny", reasonCode: "default-deny", labelsInvolved: ["postcode"], intentId: "intent-browser-1" },
+            browserKeyPair.privateKey,
+            { nonce: "A".repeat(22) },
+          );
+          if (first.unsignedReason !== null) throw new Error("unsigned: " + first.unsignedReason);
+          const second = await issue(
+            { decision: "allow", reasonCode: "policy-allow", labelsInvolved: ["public"], intentId: "intent-browser-2" },
+            browserKeyPair.privateKey,
+            { nonce: "Q".repeat(22), previous: first.signedReceipt },
+          );
+          if (second.unsignedReason !== null) throw new Error("unsigned: " + second.unsignedReason);
+          results.browserSignedReceipt = second.signedReceipt;
+          results.browserChain = [first.signedReceipt, second.signedReceipt];
+          results.browserCanonical = second.signedReceipt.canonical;
+          return { sequences: [first.record.sequence, second.record.sequence], secondPreviousDigest: second.record.previousDigest };
+        });
+
+        await check("browser-verifies-own-chain", async () => ({
+          verified: await verify(results.browserSignedReceipt, browserKeyPair.publicKey),
+          chain: { ...(await validateChain(results.browserChain, browserKeyPair.publicKey)) },
+        }));
+
+        await check("reject-own-chain-reordered", async () => ({
+          result: { ...(await validateChain([...results.browserChain].reverse(), browserKeyPair.publicKey)) },
+        }));
+      } catch (error) {
+        results.error = String((error && error.stack) || error);
+      }
+
+      document.getElementById("out").textContent = JSON.stringify(results, null, 2);
+      await fetch("/result", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(results),
+      });
+    </script>
+  </body>
+</html>
