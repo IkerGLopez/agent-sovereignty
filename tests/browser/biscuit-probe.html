@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Biscuit WASM probe (T-009)</title>
+  </head>
+  <body>
+    <pre id="out">running...</pre>
+    <script type="module">
+      // T-009 spike: does @biscuit-auth/biscuit-wasm 0.6.0 instantiate in a browser and run the
+      // whole delegation cycle (mint, attenuate, verify allow, verify deny, wrong-root refusal)?
+      // Posts the observed facts as JSON to /result (served by scripts/biscuit-probe.mjs).
+      // /pkg/biscuit.js is the loader the runner generates: it fetches the .wasm bytes and
+      // instantiates them with the package's own JS glue in place of a bundler.
+      const results = {
+        userAgent: navigator.userAgent,
+        checks: {},
+        error: null,
+      };
+
+      async function check(name, fn) {
+        const started = performance.now();
+        try {
+          results.checks[name] = { ok: true, value: await fn(), ms: Math.round((performance.now() - started) * 100) / 100 };
+        } catch (error) {
+          const detail = error && error.message
+            ? error.message
+            : typeof error === "object"
+              ? JSON.stringify(error).slice(0, 300)
+              : String(error);
+          results.checks[name] = { ok: false, error: detail, ms: Math.round((performance.now() - started) * 100) / 100 };
+        }
+      }
+
+      let mod = null;
+      let root = null;
+      let publicKey = null;
+      let token = null;
+      let attenuated = null;
+
+      try {
+        mod = await import("/pkg/biscuit.js");
+        results.load = mod.load;
+        const { KeyPair, SignatureAlgorithm, Biscuit, BiscuitBuilder, AuthorizerBuilder } = mod;
+
+        await check("wasm-instantiated", () => ({ bytes: mod.load.bytes, instantiateMs: Math.round(mod.load.instantiateMs * 100) / 100 }));
+
+        await check("mint-token-with-root-key", () => {
+          root = new KeyPair(SignatureAlgorithm.Ed25519);
+          publicKey = root.getPublicKey();
+          const builder = new BiscuitBuilder();
+          builder.addCode('right("resource", "read");');
+          token = builder.build(root.getPrivateKey());
+          return { blocks: token.countBlocks(), base64Length: token.toBase64().length, blockSource: token.getBlockSource(0).trim() };
+        });
+
+        await check("attenuate-token-offline", () => {
+          const block = Biscuit.block_builder();
+          block.addCode('check if operation("read");');
+          attenuated = token.appendBlock(block);
+          return { blocks: attenuated.countBlocks(), blockSource: attenuated.getBlockSource(1).trim() };
+        });
+
+        await check("authorize-allow-on-read", () => {
+          const ab = new AuthorizerBuilder();
+          ab.addCode('operation("read"); allow if right("resource", "read");');
+          const authorizer = ab.buildAuthenticated(attenuated);
+          const code = authorizer.authorize();
+          if (code !== 0) throw new Error("authorize() returned " + code);
+          return { authorizeReturn: code };
+        });
+
+        await check("authorize-deny-on-write", () => {
+          const ab = new AuthorizerBuilder();
+          ab.addCode('operation("write"); allow if right("resource", "read");');
+          const authorizer = ab.buildAuthenticated(attenuated);
+          try {
+            authorizer.authorize();
+          } catch (error) {
+            const failed = error && error.FailedLogic;
+            if (!failed) throw new Error("unexpected failure shape: " + JSON.stringify(error).slice(0, 200));
+            return { deniedBy: "FailedLogic", kind: Object.keys(failed)[0] };
+          }
+          throw new Error("the restricted token was authorized for an operation it does not permit");
+        });
+
+        await check("authorize-deny-without-policy", () => {
+          const ab = new AuthorizerBuilder();
+          ab.addCode('operation("read");');
+          const authorizer = ab.buildAuthenticated(attenuated);
+          try {
+            authorizer.authorize();
+          } catch (error) {
+            const failed = error && error.FailedLogic;
+            if (!failed) throw new Error("unexpected failure shape: " + JSON.stringify(error).slice(0, 200));
+            return { deniedBy: "FailedLogic", kind: Object.keys(failed)[0] };
+          }
+          throw new Error("authorize() allowed a token with no matching policy");
+        });
+
+        await check("reject-token-from-another-root", () => {
+          const other = new KeyPair(SignatureAlgorithm.Ed25519);
+          try {
+            Biscuit.fromBase64(attenuated.toBase64(), other.getPublicKey());
+          } catch (error) {
+            return { rejected: true };
+          }
+          throw new Error("a token signed by a different root key was accepted");
+        });
+
+        await check("accept-token-with-root-public-key", () => {
+          const parsed = Biscuit.fromBase64(attenuated.toBase64(), publicKey);
+          return { blocks: parsed.countBlocks(), publicKeyHexLength: publicKey.toString().length };
+        });
+      } catch (error) {
+        results.error = String((error && error.stack) || error);
+      }
+
+      document.getElementById("out").textContent = JSON.stringify(results, null, 2);
+      await fetch("/result", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(results),
+      });
+    </script>
+  </body>
+</html>

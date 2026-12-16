@@ -33,3 +33,21 @@ Owner answer: **wrangler path**, with a scoped Cloudflare API token kept in the 
 added to the project dependencies). Permissions needed: Cloudflare Pages: Edit (deploy the origin and
 its Pages Function), Account Settings: Read (account id); D1: Edit when the budget counter of `[D7]`
 is bound.
+
+## D-T009-1 — `@biscuit-auth/biscuit-wasm` installed under `[D5]`, spike verdict PASS (T-009, 2026-12-16)
+
+Owner go-ahead: asked whether to authorise the install of `@biscuit-auth/biscuit-wasm` under `[D5]`
+and the Pages Function for the T-009 spike, the owner answered "Dale" and confirmed proceeding.
+
+| Item | Recorded value |
+| --- | --- |
+| Package | `@biscuit-auth/biscuit-wasm` **0.6.0** (version named in `[P6]`; npm `latest` is 0.7.0) |
+| Licence | Apache-2.0 |
+| Installed with | `pnpm add @biscuit-auth/biscuit-wasm@0.6.0`; the only dependency added |
+| Package-manager setting | `pnpm-workspace.yaml` `nodeLinker: hoisted` — the default pnpm junction layout is unreadable by wrangler's esbuild on this drive |
+| Browser evidence | Chrome 159 headless 8/8, Firefox 162 headless 8/8; wasm 2,353,828 B raw / 859,221 B gzip; runtime payload 870,579 B gzip |
+| Function evidence | `functions/api/biscuit-verify.js` on `agent-sovereignty-t009-spike.pages.dev`; 6/6 checks; 200 verifications inside one invocation under the Free plan 10 ms CPU limit (< 0.05 ms each) |
+| Verdict | **PASS** on both sides of the boundary, with the caveats recorded in `docs/evidence/T-009-biscuit-spike.md` (published entry does not load under the Pages Functions bundler; a browser needs a bundler or the same loader; `PublicKey.fromString` takes bare hex) |
+
+Open: `[P6]`/S-x asks the owner to confirm whether T-013 adopts Biscuit instead of the minimal
+Ed25519-signed statement chain, accepting the ~859 KB gzipped browser payload and the loader.

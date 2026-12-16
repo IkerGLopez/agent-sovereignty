@@ -1,0 +1,9 @@
+{
+  "name": "agent-sovereignty",
+  "private": true,
+  "type": "module",
+  "description": "Agent Sovereignty hackathon project — Phase 0 spikes and conformance scripts",
+  "dependencies": {
+    "@biscuit-auth/biscuit-wasm": "0.6.0"
+  }
+}
