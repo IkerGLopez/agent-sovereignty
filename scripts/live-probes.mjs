@@ -39,6 +39,38 @@ function parseArgs(argv) {
   return origins;
 }
 
+// Artifact URLs are the http(s) URLs a manifest publishes. Loopback peers (localhost, 127.0.0.1,
+// ::1, 0.0.0.0) are declared development peers, not public artifacts of this origin, so they are
+// ignored here and reported as an informational line instead of a mixed-content failure.
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
+
+function collectUrls(value, out = []) {
+  if (typeof value === "string") {
+    if (/^https?:\/\//.test(value)) out.push(value);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectUrls(item, out);
+    return out;
+  }
+  if (value && typeof value === "object") {
+    for (const item of Object.values(value)) collectUrls(item, out);
+  }
+  return out;
+}
+
+function isLoopbackUrl(url) {
+  try { return LOOPBACK_HOSTS.has(new URL(url).hostname); } catch { return false; }
+}
+
+function classifyManifestUrls(manifest) {
+  const urls = collectUrls(manifest);
+  return {
+    insecure: urls.filter((url) => url.startsWith("http://") && !isLoopbackUrl(url)),
+    loopback: urls.filter(isLoopbackUrl),
+  };
+}
+
 const results = [];
 function check(ok, id, message) {
   results.push({ ok, id, message });
@@ -63,12 +95,18 @@ async function probeOrigin(origin) {
     const cors = res.headers.get("access-control-allow-origin");
     check(res.status === 200, "CT-MAN-01", origin + "/agent-manifest.json answers 200 (got " + res.status + ")");
     check(Boolean(cors), "CT-MAN-01", origin + "/agent-manifest.json has Access-Control-Allow-Origin" + (cors ? " (" + cors + ")" : ""));
-    check(!/http:\/\//.test(res.text.match(/https?:\/\/[^"\s]+/g)?.join(" ") || ""), "CT-SEC-01", origin + "/agent-manifest.json has no http:// artifact URLs");
     try {
       manifest = JSON.parse(res.text);
       check(true, "CT-MAN-01", origin + "/agent-manifest.json parses as JSON");
     } catch (error) {
       check(false, "CT-MAN-01", origin + "/agent-manifest.json does not parse: " + error.message);
+    }
+    if (manifest) {
+      const { insecure, loopback } = classifyManifestUrls(manifest);
+      check(insecure.length === 0, "CT-SEC-01", origin + "/agent-manifest.json has no http:// artifact URLs" + (insecure.length ? " (found " + insecure.join(", ") + ")" : ""));
+      if (loopback.length) {
+        console.log("INFO  [CT-SEC-01] " + loopback.length + " loopback URL(s) in the manifest ignored as non-public peers (" + [...new Set(loopback)].join(", ") + ")");
+      }
     }
   } catch (error) {
     check(false, "CT-MAN-01", origin + "/agent-manifest.json could not be fetched: " + error.message);
