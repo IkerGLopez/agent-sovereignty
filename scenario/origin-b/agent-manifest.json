@@ -1,0 +1,67 @@
+{
+  "brand": "Relocation Service Assistant",
+  "networks": [
+    {
+      "name": "relocation_service",
+      "front_man": "relocation_front",
+      "hocon": "./relocation_service.network.json",
+      "description": "Answers questions about relocation services offered on this origin.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What relocation services do you offer?",
+        "How do I book a relocation visit?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8083"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "relocation_service",
+    "front_man": "relocation_front",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7c3aed"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "relocation_service",
+        "front_man": "relocation_front",
+        "aliases": [
+          "relocation_service",
+          "relocation_front"
+        ],
+        "url": "relocation_service"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

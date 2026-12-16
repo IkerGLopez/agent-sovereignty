@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "relocation_service": {
+      "transport": "http://localhost:8083/transport_company"
+    }
+  }
+}

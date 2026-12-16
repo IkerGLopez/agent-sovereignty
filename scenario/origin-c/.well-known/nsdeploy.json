@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "transport_company",
+      "front_man": "transport_front",
+      "aliases": [
+        "transport_company",
+        "transport_front"
+      ],
+      "url": "transport_company"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

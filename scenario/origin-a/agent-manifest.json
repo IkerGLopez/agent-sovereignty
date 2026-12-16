@@ -1,0 +1,68 @@
+{
+  "brand": "Sovereign Wallet Assistant",
+  "networks": [
+    {
+      "name": "sovereign_wallet",
+      "front_man": "wallet_front",
+      "hocon": "./sovereign_wallet.network.json",
+      "description": "Answers questions about the visitor's own wallet data held on this origin.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What does the wallet hold?",
+        "Show my saved preferences."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8082",
+    "http://localhost:8083"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sovereign_wallet",
+    "front_man": "wallet_front",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1b5e73"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sovereign_wallet",
+        "front_man": "wallet_front",
+        "aliases": [
+          "sovereign_wallet",
+          "wallet_front"
+        ],
+        "url": "sovereign_wallet"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

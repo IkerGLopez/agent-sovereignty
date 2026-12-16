@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "networks": {
+    "sovereign_wallet": {
+      "relocation": "http://localhost:8082/relocation_service",
+      "transport": "http://localhost:8083/transport_company"
+    }
+  }
+}

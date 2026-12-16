@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "relocation_service",
+      "front_man": "relocation_front",
+      "aliases": [
+        "relocation_service",
+        "relocation_front"
+      ],
+      "url": "relocation_service"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

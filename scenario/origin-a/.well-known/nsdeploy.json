@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sovereign_wallet",
+      "front_man": "wallet_front",
+      "aliases": [
+        "sovereign_wallet",
+        "wallet_front"
+      ],
+      "url": "sovereign_wallet"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

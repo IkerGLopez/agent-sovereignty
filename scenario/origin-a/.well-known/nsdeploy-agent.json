@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "sovereign_wallet",
+  "front_man": "wallet_front",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

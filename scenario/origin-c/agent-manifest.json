@@ -1,0 +1,65 @@
+{
+  "brand": "Transport Company Assistant",
+  "networks": [
+    {
+      "name": "transport_company",
+      "front_man": "transport_front",
+      "hocon": "./transport_company.network.json",
+      "description": "Answers questions about transport services offered on this origin.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What transport services do you offer?",
+        "Which areas do you serve?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "transport_company",
+    "front_man": "transport_front",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#b45309"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "transport_company",
+        "front_man": "transport_front",
+        "aliases": [
+          "transport_company",
+          "transport_front"
+        ],
+        "url": "transport_company"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}
