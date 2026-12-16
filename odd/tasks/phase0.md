@@ -85,7 +85,7 @@ T4 | plan T-003 — Ed25519 WebCrypto browser compatibility evidence record | S4
 T5 | plan T-004 — mediation PoC P-1…P-5 on unmodified runtime, checksum diff + result table (gate G0) | S5, S6 | inline | commit: A  docs/evid |
 T6 | plan T-005 — `docs/threat-model.md` with `[G#]`, `[L#]` and planned tests | S7 | inline | commit: e8765be7d2db |
 T7 | plan T-006 — `docs/contracts.md` + `core/` contract types, no implementation | S8 | inline | commit: 6ee4e0c72fec |
-T8 | plan T-007 — public origin deployed with HTTPS + CORS proven (`CT-MAN-01`, `CT-SEC-01`); needs the owner for the Cloudflare account | S9 | inline + owner | commit: |
+T8 | plan T-007 — public origin deployed with HTTPS + CORS proven (`CT-MAN-01`, `CT-SEC-01`); needs the owner for the Cloudflare account | S9 | inline + owner | commit: fa0885050f1b |
 T9 | plan T-008 — confirm provider mode, key custody and cap values with the owner; record decision | S10 | inline + owner | commit: eabcad1dd768 |
 T10 | plan T-009 — Biscuit (`@biscuit-auth/biscuit-wasm`) browser + Function spike, licence/authorisation record, verdict | S11 | inline + owner | commit: |
 
