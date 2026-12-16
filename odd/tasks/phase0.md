@@ -1,0 +1,96 @@
+# Phase 0 — Conformance, feasibility proof, threat model and contracts
+
+Source: plan.md T-000…T-009 (15.5 h), gates G0/G1 and 6.4.11–6.4.12; constitution.md v1.1 binds every slice; `[P1]`/`[P2]`/`[P4]`/`[P6]`/`[P8]`/`[D3]`/`[D5]` are the standing approved decisions.
+Every artefact produced here is English; evidence is the observed run, not a claim.
+
+## Specs
+
+**S1 — T-000 spec baseline and vendor copy.** "Pin the spec baseline and vendor the official
+scripts and runtime into `vendor/`, recording the commit." Acceptance: "Node 22+ runs both
+scripts; the pinned commit and its blob URL form are recorded in `docs/spec-baseline.md`;
+every `[SPEC §…]` citation in the plan is resolved against `fd872b92` or declared as still
+unnumbered". Simplification S-y: "the vendor copy keeps only the runtime bundle and the two
+conformance scripts it runs" and "drops `serve_site.mjs` from the vendor copy". The spec text
+itself is not vendored.
+
+**S2 — T-001 three-origin static skeleton.** "Three-origin static skeleton: manifest,
+`<network>.network.json`, `links.json`, runtime copied per site into `<site>/runtime/`".
+Acceptance: "CON-01…CON-04, CON-11 checks pass locally; `links.json` version 1 resolves;
+origins distinct (all three)".
+
+**S3 — T-002 conformance harness `scripts/conformance.mjs`.** "`build_network.mjs --check`,
+`check_partner.mjs`, `validateNetwork()` smoke and the unknown-key tolerance check."
+Acceptance: "Command exits non-zero on a deliberately broken manifest (self-test); CON-06 is
+proven live in T-007/T-050". S-u drops the local manifest/CORS/HTTPS probe from this harness.
+
+**S4 — T-003 Ed25519 WebCrypto compatibility test for `[P3]`.** "probe WebCrypto Ed25519 in
+the target browsers and record the **support floor** already noted (`[L9]`, one primary
+browser, `[L17]`/S-j). A standard fallback implementation is added **only if** this test
+shows it is required." Acceptance: "Evidence recorded; `[P3]`'s condition is either satisfied
+(native WebCrypto suffices, no fallback added) or the fallback is requested from the owner
+with its size, cost and licence; nothing is installed without that authorisation".
+
+**S5 — T-004 mediation proof of concept (gate G0) on the unmodified runtime.** The five probes
+P-1…P-5 of 6.4.11. Acceptance: "A runnable PoC plus a recorded result table for P-1…P-5 and
+an empty checksum diff over the runtime module tree"; "All five probes pass with **zero edits
+to the original runtime modules**, or the 6.4.12 ladder is invoked and `[D3]` is reopened
+with the owner (`[H1]`–`[H3]` resolved)". Probes verbatim (6.4.11):
+- P-1 request — "`engine.resolveRemote`, `engine.resolveMcp` wrapped to deny before any fetch" — "A refused destination produces **zero** fetches in the network log; the decision is taken before the request exists".
+- P-2 response — "`engine.registry.set` (or `Session.invoke`) to observe and filter a peer's returned `sly_data`" — "A labelled field returned by a peer is filtered before it reaches agent context".
+- P-3 action — "`engine.onActionConfirm` replaced to force confirmation for `effect === "write"`" — "A `write` action cannot execute without the confirmation card".
+- P-4 consent and budget — "`engine.onConsent` replaced returning `"decline"`" — "The turn declines **and** the remote budget is released"; "an unset hook is also shown to default to allow".
+- P-5 LLM — "`engine.top.llm` wrapped and `window.fetch` wrapped" — "The outgoing prompt is observable and can be refused; the SSE path still works because the wrapper returns a readable `Response` body".
+
+**S6 — Gates and fallback ladder.** "No core implementation task may start until `G0`
+passes." G1: "the threat model, `[G#]`/`[L#]`, `INV-1…27` and the core contracts exist as
+documents and types, and no core implementation starts before them". Ladder 6.4.12: (a)
+re-probe another reachable surface; (b) additive shim at the same path — "**requires the
+owner's explicit authorisation and a recorded decision**"; (c) cohort-boundary only; (d)
+declarative-only plus hooks. If (a) fails the owner revises `[D3]`; T-005, T-006, T-007, T-003
+and T-009 may continue while that decision is pending.
+
+**S7 — T-005 `docs/threat-model.md`.** "Formalise the threat model: actors, assets, trust
+boundaries, attack surfaces, guarantees `[G#]`, limits `[L#]`". Acceptance: "Every `[G#]`
+names its backing requirements and a planned test; every `[L#]` is stated next to the claim
+it bounds"; every `[G#]` is marked not yet demonstrated.
+
+**S8 — T-006 `docs/contracts.md` plus contract types in `core/`.** "`Label`, `Capability`,
+`PolicyDecision`, `MediationRequest`, `MediationResult`, `Receipt`, `BudgetGate`,
+`KeyLifecycle`, including `INV-26` on `CRY-10` and `INV-27` on the atomic, fail-closed,
+cost-aware budget gate `NFR-13`" — "with no implementation yet".
+
+**S9 — T-007 early public deployment proof.** "deploy one origin publicly and prove CORS and
+HTTPS early, not in the last week". Acceptance: "`CT-MAN-01` and `CT-SEC-01` probes pass on
+the live origin; host choice `[P1]` exercised with the owner".
+
+**S10 — T-008 confirm the model and the cost caps.** "record the model choice, the cap values
+and the key-custody path". Acceptance: "The provider mode, key custody and cap values
+recorded; the `[P9]` package ready for the owner"; "`[P9]` is not treated as approved
+anywhere (`NFR-11`)".
+
+**S11 — T-009 delegation-token viability spike for `[P6]`, on both sides of the boundary.**
+"with `@biscuit-auth/biscuit-wasm`, check the browser bundle size, WebAssembly instantiation
+in a browser, and verification inside the Cloudflare Worker/Pages Function; record the licence
+and the `[D5]` authorisation record". "The dependency is installed only inside this task
+under the recorded authorisation (`[D5]`, R22)"; "**browser and Cloudflare backend** both
+required". If the spike fails the fallback is the minimal Ed25519-signed statement chain
+(T-013, S-m) and the owner revisits `[P6]`.
+
+## Tasks
+
+T1 | plan T-000 — pin the spec baseline, vendor runtime + two conformance scripts, write `docs/spec-baseline.md` | S1 | inline | commit: |
+T2 | plan T-001 — three-origin static skeleton (manifest, network JSON, links.json, per-site runtime) | S2 | inline | commit: |
+T3 | plan T-002 — `scripts/conformance.mjs` offline harness with broken-manifest self-test | S3 | inline | commit: |
+T4 | plan T-003 — Ed25519 WebCrypto browser compatibility evidence record | S4 | inline | commit: |
+T5 | plan T-004 — mediation PoC P-1…P-5 on unmodified runtime, checksum diff + result table (gate G0) | S5, S6 | inline | commit: |
+T6 | plan T-005 — `docs/threat-model.md` with `[G#]`, `[L#]` and planned tests | S7 | inline | commit: |
+T7 | plan T-006 — `docs/contracts.md` + `core/` contract types, no implementation | S8 | inline | commit: |
+T8 | plan T-007 — public origin deployed with HTTPS + CORS proven (`CT-MAN-01`, `CT-SEC-01`); needs the owner for the Cloudflare account | S9 | inline + owner | commit: |
+T9 | plan T-008 — confirm provider mode, key custody and cap values with the owner; record decision | S10 | inline + owner | commit: |
+T10 | plan T-009 — Biscuit (`@biscuit-auth/biscuit-wasm`) browser + Function spike, licence/authorisation record, verdict | S11 | inline + owner | commit: |
+
+## Log
+
+L1 (user, 2026-12-16): "Podemos empezar con la Fase 0?"
+L2 (owner decisions inherited, recorded in plan.md): plan direction approved "condicionada a los resultados de la fase 0"; `[P1]` three Cloudflare Pages projects + single Cloudflare Functions MCP backend; `[P2]` publisher-funded inference, no key in the client, key only on `context.env`; `[P4]` baseline `fd872b92`; `[P6]` Biscuit conditional on T-009, `@biscuit-auth/biscuit-wasm` "AUTHORISED BY THE OWNER AND NOT INSTALLED YET"; `[P8]` session certificate conditional on `CRY-10`; `[P9]` proposed only (not approved); `[D3]` wrap-not-fork conditional on T-004; `[D5]` pnpm, every new dependency needs owner authorisation.
+L3 (evidence, 2026-12-16): Phase 0 reconnaissance via gentle-ai-explore: task table plan.md:1534-1553, gates 1516-1528, ladder 6.4.12 (plan.md:950-968), spec baseline plan.md:278-300, S-y plan.md:1755, constitution §1/§3/§4 (constitution.md:17-47, 159-181, 184-225), deadline 2027-01-11 17:00 CET (hackathon.md:12). Upstream sources: github.com/cognizant-ai-labs/agentic-web; devpost.com/rules returned 403 in earlier research (memory obs 1067) — binding rules text is unverified.
