@@ -126,3 +126,18 @@ with the limit recorded; wrangler deploys and their secrets are never part of CI
 change itself is risk item 5 (`delivery or environment`) and gets the ordinary review the switch
 requires. Observed before deciding, all offline and exit 0: the core suite 60/60, the conformance
 harness 42/42 checks, the live-probes self-test 4/4.
+
+
+## D-T028-1 — Session certificate shares the Biscuit format with an independent purpose (T-028, 2026-12-16)
+
+Owner answer to the T-028 conflict between plan S-m ("the same Ed25519 statement-chain format as
+the delegation token") and D-T009-2 (Biscuit adopted): the session certificate and the delegation
+token **share the Biscuit format**, and the owner added one condition that binds this task: they
+must carry **independent purposes and independent validations**.
+
+Bound by this decision: the session certificate is minted and verified through its own purpose
+and its own validator, never accepted where a delegation token is required and never accepting a
+delegation token where a certificate is required; a certificate is a key-binding step only and is
+never consulted as permission (`CRY-10`, `INV-26`). The parenthetical in S9 of
+`odd/tasks/phase2.md` is rewritten to this text; the plan's own register stays as frozen.
+
