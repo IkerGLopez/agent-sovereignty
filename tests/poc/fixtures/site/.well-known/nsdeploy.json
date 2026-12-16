@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "poc_site",
+      "front_man": "poc_front",
+      "aliases": [
+        "poc_site",
+        "poc_front"
+      ],
+      "url": "poc_site"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -6,6 +6,9 @@ Source: https://github.com/cognizant-ai-labs/agentic-web at commit
 
 - `runtime/` — from `skills/agentify-website/runtime/` (copied per site, unchanged)
 - `scripts/build_network.mjs`, `scripts/check_partner.mjs` — from `skills/agentify-website/scripts/`
+- `templates/bridge/action-bridge.html` — from `skills/agentify-website/templates/bridge/`; added in
+  T-004 because `build_network.mjs` reads this one template to write the action bridge of any site
+  whose manifest has an `actions` block (S-y still drops `serve_site.mjs` and the rest of `templates/`)
 
 Not vendored: `serve_site.mjs` (S-y) and the specification text (plan.md §6.2.7). The spec
 pin and the checksum list are in `docs/spec-baseline.md`.

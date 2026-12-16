@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "peer_probe",
+      "front_man": "peer_front",
+      "aliases": [
+        "peer_probe",
+        "peer_front"
+      ],
+      "url": "peer_probe"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "peer_probe",
+  "front_man": "peer_front",
+  "available": false,
+  "reason": "PoC fixture site; not a published MCP facade."
+}

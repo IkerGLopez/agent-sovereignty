@@ -1,0 +1,64 @@
+{
+  "brand": "PoC Peer Assistant",
+  "networks": [
+    {
+      "name": "peer_probe",
+      "front_man": "peer_front",
+      "hocon": "./peer_probe.network.json",
+      "description": "T-004 mediation proof-of-concept peer network.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "hello peer"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "PoC peer fixture: calls no peer and no MCP server."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "peer_probe",
+    "front_man": "peer_front",
+    "available": false,
+    "reason": "PoC fixture site; not a published MCP facade."
+  },
+  "theme": {
+    "primary": "#7c3aed"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "peer_probe",
+        "front_man": "peer_front",
+        "aliases": [
+          "peer_probe",
+          "peer_front"
+        ],
+        "url": "peer_probe"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

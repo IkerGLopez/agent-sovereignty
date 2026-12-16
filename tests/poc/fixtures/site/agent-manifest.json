@@ -1,0 +1,77 @@
+{
+  "brand": "PoC Site Assistant",
+  "networks": [
+    {
+      "name": "poc_site",
+      "front_man": "poc_front",
+      "hocon": "./poc_site.network.json",
+      "description": "T-004 mediation proof-of-concept fixture site.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "P-1 call the partner network",
+        "P-3 record a write note"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8192",
+    "http://localhost:8193"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "PoC fixture: calls only the peer and MCP origins it declares."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "poc_site",
+    "front_man": "poc_front",
+    "available": false,
+    "reason": "PoC fixture site; not a published MCP facade."
+  },
+  "theme": {
+    "primary": "#1b5e73"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "poc_site",
+        "front_man": "poc_front",
+        "aliases": [
+          "poc_site",
+          "poc_front"
+        ],
+        "url": "poc_site"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "record_write",
+      "record_irreversible"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "poc_site"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

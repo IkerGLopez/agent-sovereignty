@@ -81,8 +81,12 @@ no `build_network.mjs` / `check_partner.mjs`). The spec baseline pin stays `fd87
 | `vendor/runtime/` (39 files, incl. `LICENSE.txt` Apache-2.0 and `README.md`) | `skills/agentify-website/runtime/` |
 | `vendor/scripts/build_network.mjs` | `skills/agentify-website/scripts/build_network.mjs` |
 | `vendor/scripts/check_partner.mjs` | `skills/agentify-website/scripts/check_partner.mjs` |
+| `vendor/templates/bridge/action-bridge.html` (added in T-004) | `skills/agentify-website/templates/bridge/action-bridge.html` |
 
-Not vendored: `serve_site.mjs` (S-y), the specification text (6.2.7), and `templates/`.
+Not vendored: `serve_site.mjs` (S-y), the specification text (6.2.7), and the rest of
+`templates/`. Observation at T-004: `build_network.mjs` reads `../templates/bridge/action-bridge.html`
+to write the action bridge whenever a manifest has an `actions` block, so that one template is
+vendored; without it the official build fails for any site that ships website actions.
 
 Smoke run at T-000 (Node v22.23.1):
 - `node --check vendor/scripts/build_network.mjs` → exit 0
@@ -137,3 +141,4 @@ Smoke run at T-000 (Node v22.23.1):
 | `runtime/web-crypto.js` | `7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361` |
 | `scripts/build_network.mjs` | `f100d4376dad5af1fb388961a836086754a5fdf9c7983b42ae4e13206deb6189` |
 | `scripts/check_partner.mjs` | `7f6bf1aa7947f2dee3129a16ef6a57548bfaae81b8d851d59ad1cb20c289f145` |
+| `templates/bridge/action-bridge.html` | `eeb33a3db01f0165e652ac07449d7a14b65ce07438301632ab8e58e3bda552a3` |
