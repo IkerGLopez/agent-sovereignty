@@ -20,9 +20,23 @@
 //      (MED-02, MED-06). On permission the original `Response` is returned untouched, so the
 //      runtime's SSE reader (`llm.js` `_readSse` uses `resp.body.getReader()`) keeps working
 //      (MED-05). The decision is re-evaluated on the current state immediately before the fetch.
+//   2b. Redirects (MED-08, T-026). Every request the wrapper issues carries `redirect: "manual"`,
+//      so the platform never follows a 3xx on its own. A 3xx with a `Location` is a new
+//      destination: the wrapper resolves the target, builds a fresh `MediationRequest` for the
+//      target origin (intent derived from the current one), calls `mediate()` and, when the
+//      decision is not `allow`, records a refusal receipt and throws `MediationRefusal` with the
+//      3xx body unread — the redirect is never followed. A permitted hop is receipted as a new
+//      destination (`redirect-destination`), attributed, and re-issued with `redirect: "manual"`
+//      (a cross-origin chain is evaluated hop by hop, bounded by `MAX_REDIRECT_HOPS`). This
+//      defends the upstream gap `[O10]` (the runtime's MCP client followed redirects unreviewed)
+//      because the runtime module cannot be patched (`[D3]`).
 //   3. Re-entry filtering — `engine.registry.set`/`.get` wrap the cached `Session.invoke` so the
 //      `sly_data` a peer returns is re-filtered field by field before it reaches the caller's
 //      agent context, the page result or the trace (MED-03).
+//   4. The alternate-channel disposition table (MED-09, T-026) lives in `./channels.js` as
+//      `CHANNEL_DISPOSITIONS` — one disposition per channel (mediated / refused, the four static
+//      rows of simplification S-o carrying the declared limit `[L19]`) — together with the one
+//      persistence guard for the storage/cookie row, `installStorageGuard`.
 //
 // POLICY DELEGATION. This module does not re-implement policy: it reads the declaration through
 // `adapters/policy-source` (our additive `sovereign_policy` key) and every decision is
@@ -38,9 +52,13 @@
 //
 // LIMITS (declared, not hidden):
 //   - The layer mediates what the runtime reaches through the wrapped instance surfaces and
-//     through `window.fetch`. Channels the runtime never opens are T-026's enumeration (MED-09);
-//     redirects (MED-08) and concurrency snapshotting (MED-07) are added to this module by T-026
-//     and T-027.
+//     through `window.fetch`. Channels the runtime never opens are static disposition rows with
+//     the declared limit `[L19]` and no executed assertion (S-o, `./channels.js`); concurrency
+//     snapshotting (MED-07) is added to this module by T-027.
+//   - A permitted cross-origin hop reissues the request from the resolved URL and the call's
+//     `init`; a `Request` object's own headers are not replayed on the hop, and a body that is a
+//     one-shot stream cannot be replayed (the platform's fetch fails closed). A 3xx with no
+//     `Location` header is returned untouched (there is no new destination to evaluate).
 //   - A session cached outside `engine.registry.set` (for example by writing
 //     `registry.cache.set` directly) is not wrapped; the cache is the documented interception
 //     point (MED-03).
@@ -53,6 +71,11 @@
 import { label, labelOf } from "../../core/labels/index.js";
 import { mediate } from "../../core/policy/index.js";
 import { loadPolicy } from "../policy-source/index.js";
+import { MediationRefusal } from "./refusal.js";
+import { CHANNEL_DISPOSITIONS, installStorageGuard } from "./channels.js";
+
+export { MediationRefusal } from "./refusal.js";
+export { CHANNEL_DISPOSITIONS, CHANNEL_REASON_CODES, installStorageGuard } from "./channels.js";
 
 /** The reason codes this adapter returns for its own envelope refusals (frozen, stable). */
 export const ENFORCEMENT_REASON_CODES = Object.freeze({
@@ -61,32 +84,23 @@ export const ENFORCEMENT_REASON_CODES = Object.freeze({
   UNLABELLED_FIELD: "mediation-unlabelled-field",
   UNPARSABLE_RETURNED_DATA: "mediation-unparsable-returned-data",
   ADAPTER_ERROR: "mediation-adapter-error",
+  REDIRECT_LIMIT: "mediation-redirect-limit",
 });
+
+/**
+ * The declared bound on a redirect chain: the initial request plus this many permitted hops.
+ * A redirect beyond it is refused with `REDIRECT_LIMIT` instead of being followed forever.
+ */
+export const MAX_REDIRECT_HOPS = 5;
+
+/** The HTTP statuses that redirect to a new destination when a `Location` header is present. */
+const REDIRECT_STATUSES = Object.freeze(new Set([301, 302, 303, 307, 308]));
 
 /** Bounded record lists: observability must not grow without limit. */
 const MAX_RECORDS = 512;
 
 /** Marks an engine instance this adapter is already installed on (INV-14 idempotency). */
 const INSTALLED = Symbol.for("agent-sovereignty.mediation-installed");
-
-/**
- * The refusal thrown by a mediated surface. Carries the reason code and the sanitised receipt;
- * the message holds no request data and no labelled value.
- */
-export class MediationRefusal extends Error {
-  /**
-   * @param {{ reasonCode: string, destinationOrigin: string }} receipt
-   * @param {string} [action] The surface that refused: `resolve-remote`, `resolve-mcp`, `request`.
-   */
-  constructor(receipt, action = "request") {
-    const target = receipt.destinationOrigin || "unknown destination";
-    super(`mediation refused: ${receipt.reasonCode} (${action} to ${target})`);
-    this.name = "MediationRefusal";
-    this.code = "MEDIATION_REFUSED";
-    this.reasonCode = receipt.reasonCode;
-    this.receipt = receipt;
-  }
-}
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -586,6 +600,188 @@ export function installEnforcement(engine, options = {}) {
 
   const originalFetch = fetchHost && typeof fetchHost.fetch === "function" ? fetchHost.fetch : null;
 
+  // --- 2b. redirect policy at the fetch wrapper (MED-08, [O10]) ------------------------------
+
+  function redirectReceipt(kind, record) {
+    return Object.freeze({
+      kind,
+      decision: record.decision,
+      reasonCode: record.reasonCode,
+      labelsInvolved: freezeNames(record.labelsInvolved),
+      intentId: typeof record.intentId === "string" ? record.intentId : "",
+      operation: "redirect",
+      destinationOrigin: record.destinationOrigin,
+      fromOrigin: record.fromOrigin,
+      url: truncateUrl(record.url),
+      method: record.method,
+      status: record.status,
+    });
+  }
+
+  function refuseRedirect(record) {
+    const receipt = redirectReceipt("redirect-refused", record);
+    boundedPush(receipts, receipt);
+    return receipt;
+  }
+
+  /** The init a mediated request is issued with: `redirect: "manual"` always (MED-08). */
+  function withManualRedirect(init) {
+    if (init === null || typeof init !== "object") return { redirect: "manual" };
+    return { ...init, redirect: "manual" };
+  }
+
+  /** The init of a 303/302 POST hop: GET, no body, no body headers. Other hops keep theirs. */
+  function hopInit(init, status, method) {
+    const base = init !== null && typeof init === "object" ? { ...init } : {};
+    const next = { ...base, redirect: "manual", method };
+    const downgrade =
+      (status === 303 && method !== "GET" && method !== "HEAD") ||
+      ((status === 301 || status === 302) && method === "POST");
+    const nextMethod = downgrade ? "GET" : method;
+    next.method = nextMethod;
+    if (!downgrade) return next;
+    delete next.body;
+    const headers = base.headers;
+    const isBodyHeader = (name) => /^content-(length|type|encoding|language|location)$/i.test(String(name));
+    if (headers instanceof Headers) {
+      const kept = new Headers();
+      for (const [name, value] of headers) if (!isBodyHeader(name)) kept.set(name, value);
+      next.headers = kept;
+    } else if (Array.isArray(headers)) {
+      next.headers = headers.filter((pair) => !Array.isArray(pair) || !isBodyHeader(pair[0]));
+    } else if (isPlainObject(headers)) {
+      next.headers = Object.fromEntries(Object.entries(headers).filter(([name]) => !isBodyHeader(name)));
+    }
+    return next;
+  }
+
+  /**
+   * Perform one mediated request with `redirect: "manual"` and evaluate every 3xx hop as a new
+   * destination (`MED-08`). A hop the policy does not allow is refused with the 3xx body unread:
+   * the redirect target is never contacted and no labelled field is sent to it. A permitted hop
+   * is receipted as a new destination, attributed and reissued hop by hop up to `MAX_REDIRECT_HOPS`.
+   */
+  async function performWithRedirects({ input, init, described, intent }) {
+    let currentInput = input;
+    let currentInit = withManualRedirect(init);
+    let currentUrl = described.url;
+    let currentMethod = described.method;
+    let hops = 0;
+    for (;;) {
+      const response = await originalFetch.call(fetchHost, currentInput, currentInit);
+      const status = response && typeof response.status === "number" ? response.status : 0;
+      if (!REDIRECT_STATUSES.has(status)) return response;
+      let location = null;
+      try {
+        location = response.headers && typeof response.headers.get === "function" ? response.headers.get("location") : null;
+      } catch {
+        location = null;
+      }
+      // A 3xx without a Location names no new destination: returned untouched, no new request.
+      if (typeof location !== "string" || location.length === 0) return response;
+
+      const fromOrigin = new URL(currentUrl).origin;
+      let targetUrl = null;
+      let targetOrigin = null;
+      try {
+        const parsed = new URL(location, currentUrl);
+        targetUrl = parsed.href;
+        targetOrigin = parsed.origin;
+      } catch {
+        targetUrl = location;
+        targetOrigin = null;
+      }
+      const nextInit = hopInit(init, status, currentMethod);
+      const nextMethod = nextInit.method;
+      if (!targetOrigin) {
+        const receipt = refuseRedirect({
+          decision: "deny",
+          reasonCode: ENFORCEMENT_REASON_CODES.UNKNOWN_DESTINATION,
+          labelsInvolved: [],
+          intentId: `${intent.intentId}:redirect:`,
+          destinationOrigin: "",
+          fromOrigin,
+          url: targetUrl,
+          method: nextMethod,
+          status,
+        });
+        throw new MediationRefusal(receipt, "redirect");
+      }
+
+      // The redirect target is a new destination: a fresh MediationRequest and a fresh decision.
+      const hopIntentId = `${intent.intentId}:redirect:${targetOrigin}`;
+      const hopRequest = {
+        operation: intent.operation,
+        destinationOrigin: targetOrigin,
+        labels: intent.labels.slice(),
+        action: intent.action,
+        purpose: intent.purpose,
+        intentId: hopIntentId,
+        payloadRef: `ref:redirect:${targetOrigin}`,
+      };
+      const decided = mediate(policy, hopRequest);
+      if (decided.decision !== "allow") {
+        const receipt = refuseRedirect({
+          decision: decided.decision,
+          reasonCode: decided.reasonCode,
+          labelsInvolved: decided.labelsInvolved,
+          intentId: decided.intentId,
+          destinationOrigin: targetOrigin,
+          fromOrigin,
+          url: targetUrl,
+          method: nextMethod,
+          status,
+        });
+        throw new MediationRefusal(receipt, "redirect");
+      }
+      if (hops >= MAX_REDIRECT_HOPS) {
+        const receipt = refuseRedirect({
+          decision: "deny",
+          reasonCode: ENFORCEMENT_REASON_CODES.REDIRECT_LIMIT,
+          labelsInvolved: hopRequest.labels,
+          intentId: hopIntentId,
+          destinationOrigin: targetOrigin,
+          fromOrigin,
+          url: targetUrl,
+          method: nextMethod,
+          status,
+        });
+        throw new MediationRefusal(receipt, "redirect");
+      }
+
+      // Permitted hop: receipted as a new destination and attributed as its own request.
+      const allowed = redirectReceipt("redirect-destination", {
+        decision: decided.decision,
+        reasonCode: decided.reasonCode,
+        labelsInvolved: decided.labelsInvolved,
+        intentId: decided.intentId,
+        destinationOrigin: targetOrigin,
+        fromOrigin,
+        url: targetUrl,
+        method: nextMethod,
+        status,
+      });
+      boundedPush(receipts, allowed);
+      boundedPush(
+        attributions,
+        Object.freeze({
+          url: targetUrl,
+          method: nextMethod,
+          operation: intent.operation,
+          destinationOrigin: targetOrigin,
+          intentId: decided.intentId,
+          decision: decided.decision,
+          reasonCode: decided.reasonCode,
+        }),
+      );
+      hops += 1;
+      currentInput = targetUrl;
+      currentInit = nextInit;
+      currentUrl = targetUrl;
+      currentMethod = nextMethod;
+    }
+  }
+
   async function enforcedFetch(input, init) {
     const described = describeRequest(input, init, engine.originUrl);
     if (!described.origin) {
@@ -651,9 +847,10 @@ export function installEnforcement(engine, options = {}) {
         reasonCode: result.reasonCode,
       }),
     );
-    // The original request and the original Response are passed through untouched, so response
-    // semantics (including a readable streamed body) are preserved (MED-05).
-    return originalFetch.call(fetchHost, input, init);
+    // The request is issued with `redirect: "manual"` and every 3xx is evaluated as a new
+    // destination; the original Response is returned untouched when no hop is refused, so
+    // response semantics (including a readable streamed body) are preserved (MED-05, MED-08).
+    return performWithRedirects({ input, init, described, intent });
   }
 
   if (fetchHost) fetchHost.fetch = enforcedFetch;
