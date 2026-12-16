@@ -87,7 +87,7 @@ T6 | plan T-005 — `docs/threat-model.md` with `[G#]`, `[L#]` and planned tests
 T7 | plan T-006 — `docs/contracts.md` + `core/` contract types, no implementation | S8 | inline | commit: 6ee4e0c72fec |
 T8 | plan T-007 — public origin deployed with HTTPS + CORS proven (`CT-MAN-01`, `CT-SEC-01`); needs the owner for the Cloudflare account | S9 | inline + owner | commit: fa0885050f1b |
 T9 | plan T-008 — confirm provider mode, key custody and cap values with the owner; record decision | S10 | inline + owner | commit: eabcad1dd768 |
-T10 | plan T-009 — Biscuit (`@biscuit-auth/biscuit-wasm`) browser + Function spike, licence/authorisation record, verdict | S11 | inline + owner | commit: |
+T10 | plan T-009 — Biscuit (`@biscuit-auth/biscuit-wasm`) browser + Function spike, licence/authorisation record, verdict | S11 | inline + owner | commit: 85fae35d2a55 |
 
 ## Log
 
