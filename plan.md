@@ -1650,6 +1650,16 @@ runtime fetch, S-p), and a single-turn timeline inspector with a decision list (
 - [ ] T-042
 - [ ] T-043
 
+**Note (owner, 2026-12-16) — CI with GitHub Actions belongs to T-042.** T-042 also adds one
+workflow, `.github/workflows/ci.yml`, running on Node 22 on push and pull request: `pnpm test`
+(the offline suite T-042 itself defines), `node scripts/conformance.mjs` and
+`node scripts/live-probes.mjs --self-test`. No new dependency: `node --test` is built into
+Node 22 and pnpm comes from corepack; `pnpm install --frozen-lockfile` uses the committed
+lockfile. The browser probes (`scripts/receipts-probe.mjs`) join the workflow only if a
+runner's preinstalled Chrome or Firefox works with the existing `--browser` argument; otherwise
+they stay a local check and the limit is recorded. Deploys with wrangler and their secrets are
+not part of CI. The workflow change itself counts as risk item 5 (`delivery or environment`).
+
 ### Phase 5 — Deployment and delivery (6.5 h)
 
 | ID | Task | Priority | Depends | Hours | Expected result | Acceptance criterion |

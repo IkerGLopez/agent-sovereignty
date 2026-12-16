@@ -109,3 +109,20 @@ list, so the bound is **our declared verifier policy profile, not a normative re
 | Why 3600 s | Long enough for a statically rewritten `.well-known` file served from a CDN, short enough that a revoked short-lived capability cannot hide behind a long publisher `ttl` |
 | Fail-closed | Missing `ttl` (`list-ttl-missing`), unreachable list (`list-unreachable`), unparsable list (`list-malformed`) and a **shorter** publisher `ttl` all refuse; the availability cost is the accepted trade-off `[L15]` |
 | Applied where | The single platform-neutral `checkStatus` predicate (`core/revocation`), so the browser verifier and the MCP backend of T-018/T-032 apply it identically |
+
+## D-T042-CI — Owner: CI with GitHub Actions belongs to T-042 (2026-12-16)
+
+Owner answer to "¿nos interesa tener CI con GitHub Actions?": **annotate it in T-042** (plan.md
+note in the Phase 4 section). T-042 already owns the `pnpm test` entrypoint and `CT-SUITE-01`, so
+the CI workflow is planned there rather than as a separate task: one `.github/workflows/ci.yml`
+on Node 22 for push and pull request, running `pnpm test`, `node scripts/conformance.mjs` and
+`node scripts/live-probes.mjs --self-test`; `pnpm install --frozen-lockfile`; no new dependency
+(`node --test` is built into Node 22, pnpm via corepack).
+
+Bound by this decision: CI stays out of the Phase 1 branch and the P0 work before T-042; the
+browser probes (`scripts/receipts-probe.mjs`) join the workflow only if a runner's preinstalled
+Chrome or Firefox works with the existing `--browser` argument, otherwise they stay a local check
+with the limit recorded; wrangler deploys and their secrets are never part of CI; the workflow
+change itself is risk item 5 (`delivery or environment`) and gets the ordinary review the switch
+requires. Observed before deciding, all offline and exit 0: the core suite 60/60, the conformance
+harness 42/42 checks, the live-probes self-test 4/4.
