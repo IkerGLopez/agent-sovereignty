@@ -113,6 +113,7 @@ export const ENFORCEMENT_REASON_CODES = Object.freeze({
   UNPARSABLE_RETURNED_DATA: "mediation-unparsable-returned-data",
   ADAPTER_ERROR: "mediation-adapter-error",
   REDIRECT_LIMIT: "mediation-redirect-limit",
+  REDIRECT_OPAQUE: "mediation-redirect-opaque",
   CAPABILITY_IN_FLIGHT: "mediation-capability-in-flight",
   CAPABILITY_REVOKED: "mediation-capability-revoked",
   STATE_CHANGED: "mediation-state-changed",
@@ -791,6 +792,28 @@ export function installEnforcement(engine, options = {}) {
     return next;
   }
 
+  const CREDENTIAL_HEADERS = new Set(["authorization", "cookie", "proxy-authorization"]);
+
+  /** Drop the credential headers a cross-origin hop must never replay to another origin. */
+  function stripCredentials(init, crossOrigin) {
+    if (!crossOrigin) return init;
+    const headers = init && init.headers;
+    if (headers === undefined || headers === null) return init;
+    const isCredential = (name) => CREDENTIAL_HEADERS.has(String(name).toLowerCase());
+    if (headers instanceof Headers) {
+      const kept = new Headers();
+      for (const [name, value] of headers) if (!isCredential(name)) kept.set(name, value);
+      return { ...init, headers: kept };
+    }
+    if (Array.isArray(headers)) {
+      return { ...init, headers: headers.filter((pair) => !Array.isArray(pair) || !isCredential(pair[0])) };
+    }
+    if (isPlainObject(headers)) {
+      return { ...init, headers: Object.fromEntries(Object.entries(headers).filter(([name]) => !isCredential(name))) };
+    }
+    return { ...init, headers: undefined };
+  }
+
   /**
    * Perform one mediated request with `redirect: "manual"` and evaluate every 3xx hop as a new
    * destination (`MED-08`). A hop the policy does not allow is refused with the 3xx body unread:
@@ -818,6 +841,23 @@ export function installEnforcement(engine, options = {}) {
         pendingRelease();
         pendingRelease = null;
       }
+      // A browser answers redirect: "manual" with an opaque redirect (status 0, no headers): the
+      // destination cannot be read, so the hop is refused with a receipt instead of returning an
+      // unusable status-0 response with no decision recorded (MED-08, deny by default).
+      if (response && response.type === "opaqueredirect") {
+        const receipt = refuseRedirect({
+          decision: "deny",
+          reasonCode: ENFORCEMENT_REASON_CODES.REDIRECT_OPAQUE,
+          labelsInvolved: [],
+          intentId: `${intent.intentId}:redirect:`,
+          destinationOrigin: "",
+          fromOrigin: new URL(currentUrl).origin,
+          url: currentUrl,
+          method: currentMethod,
+          status: 0,
+        });
+        throw new MediationRefusal(receipt, "redirect");
+      }
       const status = response && typeof response.status === "number" ? response.status : 0;
       if (!REDIRECT_STATUSES.has(status)) return response;
       let location = null;
@@ -841,8 +881,9 @@ export function installEnforcement(engine, options = {}) {
         targetOrigin = null;
       }
       // Each hop composes on the init the previous hop actually used, so a 303/302
-      // downgrade keeps holding: the body dropped at hop 1 is not reintroduced at hop 2.
-      const nextInit = hopInit(currentInit, status, currentMethod);
+      // downgrade keeps holding, and credential headers are never replayed cross-origin.
+      const hopped = hopInit(currentInit, status, currentMethod);
+      const nextInit = stripCredentials(hopped, targetOrigin !== fromOrigin);
       const nextMethod = nextInit.method;
       if (!targetOrigin) {
         const receipt = refuseRedirect({

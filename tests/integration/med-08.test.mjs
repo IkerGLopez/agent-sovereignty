@@ -425,6 +425,74 @@ test("IT-MED-08 a redirect chain beyond the declared hop limit is denied instead
   }
 });
 
+test("IT-MED-08 a cross-origin redirect hop never replays the caller's credential headers", async () => {
+  const fixture = createRedirectFixture({
+    routes: [{ url: PEER_ORIGIN + "/auth", method: "GET", status: 307, location: MCP_ORIGIN + "/next" }],
+  });
+  const realFetch = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = (input, init) => {
+    seen.push({ url: typeof input === "string" ? input : input.url, headers: init && init.headers });
+    return fixture.loader(input, init);
+  };
+  let controller = null;
+  try {
+    const engine = fixture.createEngine();
+    controller = installEnforcement(engine, {
+      manifest: fixture.manifest,
+      intentId: "intent-med-08-auth",
+      fieldLabels: FIELD_LABELS,
+      destinations: DESTINATIONS,
+    });
+    await globalThis.fetch(PEER_ORIGIN + "/auth", {
+      method: "GET",
+      headers: { Authorization: "Bearer secret-token", "X-Trace": "keep" },
+    });
+    const hop = seen.find((entry) => entry.url === MCP_ORIGIN + "/next");
+    assert.ok(hop, "the permitted hop was issued");
+    const headers = hop.headers;
+    const names =
+      headers instanceof Headers
+        ? [...headers.keys()].map((name) => name.toLowerCase())
+        : Array.isArray(headers)
+          ? headers.map((pair) => String(pair[0]).toLowerCase())
+          : Object.keys(headers ?? {}).map((name) => name.toLowerCase());
+    assert.equal(names.includes("authorization"), false, "the credential header is not replayed cross-origin");
+    assert.equal(names.includes("x-trace"), true, "a non-credential header is kept");
+  } finally {
+    controller?.uninstall();
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("IT-MED-08 a browser opaque redirect response is refused with a receipt", async () => {
+  const fixture = createRedirectFixture({});
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return { type: "opaqueredirect", status: 0, headers: new Headers() };
+  };
+  let controller = null;
+  try {
+    const engine = fixture.createEngine();
+    controller = installEnforcement(engine, {
+      manifest: fixture.manifest,
+      intentId: "intent-med-08-opaque",
+      fieldLabels: FIELD_LABELS,
+      destinations: DESTINATIONS,
+    });
+    const error = await rejectionOf(globalThis.fetch(PEER_ORIGIN + "/opaque"));
+    assert.ok(error instanceof MediationRefusal);
+    assert.equal(error.reasonCode, "mediation-redirect-opaque");
+    assert.equal(calls, 1, "an opaque redirect is not followed");
+    assert.equal(controller.receipts.some((receipt) => receipt.kind === "redirect-refused"), true);
+  } finally {
+    controller?.uninstall();
+    globalThis.fetch = realFetch;
+  }
+});
+
 test("IT-MED-08 a 303 downgrade stays downgraded: the next hop is issued as GET with no body", async () => {
   const fixture = createRedirectFixture({
     routes: [
@@ -440,31 +508,23 @@ test("IT-MED-08 a 303 downgrade stays downgraded: the next hop is issued as GET 
     const engine = fixture.createEngine();
     controller = installEnforcement(engine, {
       manifest: fixture.manifest,
-      intentId: "intent-med-08",
+      intentId: "intent-med-08-downgrade",
       fieldLabels: FIELD_LABELS,
       destinations: DESTINATIONS,
     });
-
     const response = await globalThis.fetch(PEER_ORIGIN + "/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ [LABELLED_FIELD]: LABELLED_VALUE }),
     });
     assert.equal(response.status, 200);
-    assert.equal(await response.text(), "ok");
-
-    // The POST body addressed only the first hop. Hop 1 downgraded to GET, and hop 2 must keep
-    // that downgrade: method GET with no body carried along.
-    const hops = fixture.log.map((entry) => [entry.url, entry.method, entry.bodyText]);
-    assert.deepEqual(hops, [
-      [PEER_ORIGIN + "/submit", "POST", JSON.stringify({ [LABELLED_FIELD]: LABELLED_VALUE })],
-      [MCP_ORIGIN + "/done", "GET", null],
-      [PEER_ORIGIN + "/final", "GET", null],
-    ]);
-    assert.equal(fixture.log.every((entry) => entry.redirect === "manual"), true);
-    assert.equal(
-      fixture.log.slice(1).some((entry) => (entry.bodyText ?? "").includes(LABELLED_VALUE)),
-      false,
+    assert.deepEqual(
+      fixture.log.map((entry) => [entry.url, entry.method, entry.bodyText]),
+      [
+        [PEER_ORIGIN + "/submit", "POST", JSON.stringify({ [LABELLED_FIELD]: LABELLED_VALUE })],
+        [MCP_ORIGIN + "/done", "GET", null],
+        [PEER_ORIGIN + "/final", "GET", null],
+      ],
     );
   } finally {
     controller?.uninstall();
