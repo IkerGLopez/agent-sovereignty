@@ -462,3 +462,58 @@ test("ADV-PEER-01 issuance refuses a recipient-less, foreign-origin or unbound r
   assert.equal(allowed.ok, true);
   assert.deepEqual(verifyChain(allowed.authorization, ROOT_PUBLIC_KEY).claims.permits, [ORIGIN_C + "|quote|booking"]);
 });
+
+// --- the untrusted peer request never supplies the verification context ---
+
+test("ADV-PEER-01 a hostile peer request cannot override the caller's recipient, action, purpose, clock or revocation list", () => {
+  const issued = issueForC();
+  const digest = revocationDigest(capabilityId(issued.authorization));
+  const ctx = {
+    rootKey: ROOT_PUBLIC_KEY,
+    recipient: PEER_C,
+    action: "quote",
+    purpose: "booking",
+    now: NOW,
+  };
+  // What the peer puts in its own request: a self-matching binding, an in-window clock and an
+  // empty status list.
+  const peerOverrides = {
+    recipient: PEER_C,
+    action: "quote",
+    purpose: "booking",
+    now: NOW,
+    revocationList: { entries: [], issued_at: NOW, ttl: "PT1H", next_update: NOW },
+  };
+
+  // (a) The caller's list revokes the token: the peer's empty list cannot clear it.
+  const revoked = handlePeerRequest(
+    { kind: "authorization", authorization: issued.authorization, ...peerOverrides },
+    { ...ctx, revocationList: { entries: [digest], issued_at: NOW, ttl: "PT1H", next_update: NOW } },
+  );
+  assert.equal(revoked.ok, false);
+  assert.equal(revoked.reasonCode, DELEGATION_REASON_CODES.REVOKED);
+
+  // (b) The caller's clock is past expiry: the peer's in-window clock cannot extend it.
+  const expired = handlePeerRequest(
+    { kind: "authorization", authorization: issued.authorization, ...peerOverrides },
+    { ...ctx, now: "2027-06-01T00:00:00Z" },
+  );
+  assert.equal(expired.ok, false);
+  assert.equal(expired.reasonCode, DELEGATION_REASON_CODES.EXPIRED);
+
+  // (c) The caller asks for a different recipient, action or purpose: the peer's matching claims
+  // cannot make the binding checks tautological.
+  for (const [override, key] of [[{ recipient: PEER_B }, "recipient"], [{ action: "book" }, "action"], [{ purpose: "other" }, "purpose"]]) {
+    const refused = handlePeerRequest(
+      { kind: "authorization", authorization: issued.authorization, ...peerOverrides },
+      { ...ctx, ...override },
+    );
+    assert.equal(refused.ok, false, "the caller's " + key + " gates the verification");
+    assert.equal(refused.decision, "deny");
+  }
+
+  // Positive control: the same request is allowed when the caller's own context matches.
+  const allowed = handlePeerRequest({ kind: "authorization", authorization: issued.authorization, ...peerOverrides }, ctx);
+  assert.equal(allowed.ok, true);
+  assert.deepEqual(allowed.binding, { origin: ORIGIN_C, action: "quote", purpose: "booking" });
+});

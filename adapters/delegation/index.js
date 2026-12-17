@@ -688,13 +688,16 @@ export function handlePeerRequest(request, context = {}) {
       });
     }
     if (request.kind === "authorization") {
+      // The untrusted peer request carries the token only. Every verification input
+      // (recipient, action, purpose, clock, status list) comes from the caller's context, so a
+      // hostile peer cannot make the binding checks tautological or supply its own clock or list.
       return verifyAuthorization(request.authorization, {
         rootKey: ctx.rootKey,
-        recipient: request.recipient === undefined ? (ctx.recipient === undefined ? ctx.to : ctx.recipient) : request.recipient,
-        action: request.action === undefined ? ctx.action : request.action,
-        purpose: request.purpose === undefined ? ctx.purpose : request.purpose,
-        now: request.now === undefined ? ctx.now : request.now,
-        revocationList: request.revocationList === undefined ? ctx.revocationList : request.revocationList,
+        recipient: ctx.recipient === undefined ? ctx.to : ctx.recipient,
+        action: ctx.action,
+        purpose: ctx.purpose,
+        now: ctx.now,
+        revocationList: ctx.revocationList,
       });
     }
     return refuse("peer-request", REASONS.UNKNOWN_REQUEST, {});
