@@ -6,7 +6,7 @@ Clauses: **CRY-08** (`plan.md:416`), **CRY-10** (`plan.md:417`), **REV-09** (`pl
 `docs/contracts.md` row `KeyLifecycle` (INV-26) and §4 `[L20]`; constitution.md v1.1 §2.VI
 (observability is never a disclosure channel), §1 (no durable store).
 Deployed origin: **https://agent-sovereignty-origin-b.pages.dev** (Cloudflare Pages project
-`agent-sovereignty-origin-b`, Free plan). No commit, no push, no new dependency.
+`agent-sovereignty-origin-b`, Free plan). No push, no new dependency.
 
 ## S# covered
 
@@ -144,7 +144,7 @@ $ node --test tests/unit/*.test.mjs tests/integration/*.test.mjs tests/property/
 exit code 0
 ```
 
-`242 = 240 pre-existing + 2 new`. No existing test was weakened; the two structural assertions of
+`242 = 230 pre-existing (at 127727d) + 12 new`. No existing test was weakened; the two structural assertions of
 `tests/unit/t-032-origin-b-declarations.test.mjs` now point at the shared loader
 (`functions/_lib/biscuit.js`) instead of `functions/api/mcp.js`, which is where the single wasm
 bind moved.
@@ -265,4 +265,7 @@ no `stage`), and `GET /api/session-certificate` answers the seven public metadat
 - **The T-009 spike endpoint** `functions/api/biscuit-verify.js` remains deployed and now shares
   the worker's single wasm instance. It is a spike endpoint that takes its root public key from the
   request body; it is not part of the MCP backend and grants nothing.
-- **No commit, no push.** The change set is left uncommitted in the worktree.
+- **Committed as `997546c` locally; no push.**
+- **Origin string not URL-validated at mint.** The endpoint mints a certificate for any `origin`
+  string the request names; verification still enforces the exact origin/action match and the
+  certificate confers no grant (advisory from independent verification, not a widening path).
