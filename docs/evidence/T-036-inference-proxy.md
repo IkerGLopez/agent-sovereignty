@@ -349,18 +349,15 @@ Remaining steps once the token carries `D1: Edit` (or the owner supplies a D1 da
   tokens, but every admitted provider call still consumes the per-IP daily counter (60/day) and
   the atomic global budget; the token only binds a client address hash to the per-session
   turn/tool caps.
-- **Browser wiring outstanding**: the proxy is live and the manifests point at it, but the
-  origin-a/origin-c page scripts are outside this task's allowed edit surfaces, so no page-load
-  call to `/api/inference/session` and no `x-inference-session` header is sent by the current
-  browser page: a browser turn from origin A/C reaches the proxy without a token and is refused
-  `session-token-missing` (fail-closed, no provider call). Attaching the token on page load
-  belongs to the T-034 browser turn.
-- **Network artifact placeholder model in origins A and C**: `scenario/origin-a/sovereign_wallet.hocon|.network.json`
-  and `scenario/origin-c/transport_company.hocon|.network.json` still declare
-  `model_name: alibaba/qwen3.8-flash`; those files are outside this task's allowed edit surfaces
-  (origin B's copy was updated). Until they are updated (and the copies regenerated with
-  `vendor/scripts/build_network.mjs`), a browser turn from A/C sends a model the proxy refuses
-  `model-not-allowed` — fail-closed, no provider call.
+- **Browser wiring landed in T-034**: this slice could not edit the origin page scripts, so the
+  page-load `POST /api/inference/session` call and the `x-inference-session` header were added
+  afterwards by T-034 in `scenario/origin-a/inference-client.js` (with a deterministic scripted
+  fallback when the proxy refuses `budget-unavailable`). Before that landing a browser turn
+  without a token was refused `session-token-missing` (fail-closed, no provider call).
+- **Network artifact placeholder model resolved in this slice**: `scenario/origin-a/sovereign_wallet.hocon|.network.json`
+  and `scenario/origin-c/transport_company.hocon|.network.json` were updated to
+  `model_name: claude-haiku-5-5` and their discovery copies regenerated with
+  `vendor/scripts/build_network.mjs` (`--check` exits 0 for all three origins), matching origin B.
 - **Page-edge rollout**: a Pages deployment rolls out across edge isolates over a few seconds;
   the live probe confirms a state change on consecutive requests instead of a single one.
-- **Not committed**; the branch has uncommitted changes.
+- **Committed locally as `2c71fc9`; no push.**

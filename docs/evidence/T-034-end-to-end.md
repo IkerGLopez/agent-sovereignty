@@ -9,8 +9,9 @@ Clauses: **E2E-SCN-01** (`plan.md:1832`), **E2E-SCN-06** (`plan.md:1837`), **S-r
 deterministic scripted path when a cap is reached), T-040 adversarial fixture
 (`plan.md:1643`), constitution.md v1.1 §3 (hardcoded budgets: 4 remote calls, 1 call per peer,
 24 agent calls, 90 s, depth 5, concurrency 4), §2.III (deterministic enforcement), §2.V
-(fail-closed), §2.VI (observability never discloses a protected value). No commit, no push, no
-new dependency, no Cloudflare secret or deployment touched.
+(fail-closed), §2.VI (observability never discloses a protected value). Committed locally as
+`4858457` (byte-identical biscuit wasm/glue copies) + `6f740be` (logic); no push, no new
+dependency, no Cloudflare secret or deployment touched.
 
 ## S# covered
 
