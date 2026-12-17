@@ -24,7 +24,7 @@ Branch: `feat/phase3-scenario`.
 
 | ID | Task | Spec | Route | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | plan T-030 — scenario fixtures (synthetic relocation data) and per-field label + policy declarations for three origins; `scenario/fixtures`; no real personal data | S1 | gentle-ai-worker | pending |
+| T1 | plan T-030 — scenario fixtures (synthetic relocation data) and per-field label + policy declarations for three origins; `scenario/fixtures`; no real personal data | S1 | gentle-ai-worker | commit: 96e6d28 |
 | T2 | plan T-031 — Origin A wallet UI plus single-turn timeline inspector with a decision list (no multi-hop graph, no animation, no general graph renderer), each hop's labels, decision and receipt, no protected values in the DOM; `E2E-SCN-01` visible flow, `SEC-OBS-02` DOM snapshot clean | S2 | gentle-ai-worker | pending |
 | T3 | plan T-032 — Origin B relocation network plus the single serverless MCP tool validating the attenuated authorization independently (one tool only, the idempotent write); `IT-MCP-01`, `IT-MCP-02`, `IT-CRY-06` | S3 | gentle-ai-worker | pending |
 | T4 | plan T-033 — Origin C transport peer, cross-origin consent surface, `links.json` wiring and the fixed A→B→C path carrying one real attenuation; `IT-PEER-01`, `IT-PEER-02`, `E2E-SCN-04` | S4 | gentle-ai-worker | pending |
@@ -35,3 +35,4 @@ Branch: `feat/phase3-scenario`.
 ## Log
 
 L1 (user, 2026-12-17): Vamos con la Fase 3
+L2 (slice, 2026-12-17): T1 committed 96e6d28. scenario/fixtures holds the synthetic relocation fixture set for the three origins (per-field labels on every field, per-field policy declarations mirroring each manifest sovereign_policy, ESM index with no Node-only API); no manifest, hocon, network, links.json, runtime or adapter file changed. Evidence docs/evidence/T-030-scenario-fixtures.md. Observed run: node --test tests/unit/* tests/integration/* tests/property/* 199/199 (baseline 189 + 10 new); node scripts/conformance.mjs 42/42; native assess f3732b6..96e6d28: nativeRisk medium, reviewDue false (under_budget). Carried forward: fixtures sit outside the origin folders, T2-T4 decide hosting/copying; no cross-hop action translation declared.
