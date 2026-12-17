@@ -202,6 +202,13 @@ is empty: no prohibited surface was edited and no runtime byte changed.
   and the idempotent outcomes live in backend/module memory and are lost on cold start. Reads
   are best-effort and bounded by expiry; writes are admitted only as idempotent-by-construction
   keyed operations. No durable replay store or database exists (S-k, constitution §1).
+- **Bounded in-memory caches, fail-closed.** The seen-nonce cache, the write admission store and
+  the idempotent outcomes hold at most `maxRecords` (512 by default) records per isolate.
+  Expired nonce and write-admission entries are pruned before the capacity check; when a cache
+  is full a new admission is refused `capacity-exceeded` before any effect and nothing is
+  evicted, so an admitted capability's outcome is never forgotten inside the isolate's lifetime
+  and the replay window is never shortened below the token expiry. Covered by
+  `tests/integration/mcp-02.test.mjs` (bounded caches fail-closed; expired entries pruned).
 - **Revocation list supply.** `validateAuthorization` applies `core/revocation.checkStatus`
   (shape, issuer, freshness, rollback bound, staleness profile) to the configured list; the
   backend does not fetch the list over the network or verify its signature in this slice. The

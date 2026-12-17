@@ -32,6 +32,12 @@
 //   - No durable outcome store: the original outcome of a capability is kept in memory for the
 //     lifetime of the isolate; a cold start loses it, while the effect's idempotency remains
 //     bounded by the capability's validity window.
+//   - Bounded caches, fail-closed (R3-idempotency-eviction): each in-memory cache (seen-nonce,
+//     write admission, idempotent outcomes) holds at most MAX_RECORDS (512) records per isolate
+//     (configurable `maxRecords`). Expired nonce and write-admission entries are pruned first;
+//     at capacity a new admission is refused `capacity-exceeded` instead of evicting a live
+//     record, so an admitted capability's outcome is never forgotten inside the isolate's
+//     lifetime and the replay window is never shortened below the token expiry.
 //   - The root public key and revocation list are backend configuration (in production the
 //     platform binding / pinned key of [P7]); the backend never reads a key from the request.
 import { canonicalize, record } from "../../core/receipts/index.js";
@@ -76,6 +82,7 @@ export const MCP_REASON_CODES = Object.freeze({
   WRITE_NOT_KEYED_BY_CAPABILITY: "write-not-keyed-by-capability",
   UNKNOWN_TOOL: "unknown-tool",
   CONFIG_MISSING: "config-missing",
+  CAPACITY_EXCEEDED: "capacity-exceeded",
 });
 
 const REASONS = MCP_REASON_CODES;
@@ -338,11 +345,17 @@ export function validateAuthorization(authorization, requestDigest, publicKey, n
 /** Bounded record lists: a stateless function's memory must not grow without limit. */
 const MAX_RECORDS = 512;
 
-function boundedSet(map, key, value) {
-  map.set(key, value);
-  if (map.size > MAX_RECORDS) {
-    const oldest = map.keys().next().value;
-    map.delete(oldest);
+function positiveInt(value, fallback) {
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
+/** Drop entries whose validity window has passed: they can never be validly presented again. */
+function pruneExpired(store, expiry, nowMs) {
+  for (const [key, expMs] of expiry) {
+    if (!Number.isFinite(expMs) || expMs < nowMs) {
+      store.delete(key);
+      expiry.delete(key);
+    }
   }
 }
 
@@ -383,6 +396,11 @@ function outcomeFor(capabilityId, args) {
 
 function callTool(params, config, state) {
   const nowMs = instantMs(config.now) ?? Date.now();
+  // Expired cache records can never be presented validly again (expiry is the outer bound):
+  // drop them before staging, so the bounded capacity stays reusable and no probe copy carries
+  // a dead entry forward.
+  pruneExpired(state.seenNonces, state.nonceExpiry, nowMs);
+  pruneExpired(state.writeStore, state.writeExpiry, nowMs);
   if (!isPlainObject(params)) return toolRefusal(REASONS.MALFORMED_INPUT, nowMs);
   if (params.name !== MCP_TOOL_NAME) return toolRefusal(REASONS.UNKNOWN_TOOL, nowMs);
   const args = isPlainObject(params.arguments) ? params.arguments : {};
@@ -441,20 +459,53 @@ function callTool(params, config, state) {
     nonce: auth.claims.jti,
     requestDigest: digest,
   });
-  const admission = admitWrite(capability, digest, state.writeStore, operation);
+  // Stage the write admission exactly like the nonce cache: a fail-closed refusal below must
+  // record nothing.
+  const writeProbe = new Map(state.writeStore);
+  const admission = admitWrite(capability, digest, writeProbe, operation);
   if (!admission.ok) return toolRefusal(admission.reasonCode, nowMs);
 
-  // The admitted invocation commits its nonce to the seen-nonce cache; refusals above never
-  // reach this point and leave the cache untouched.
-  for (const [nonce, entry] of seenProbe) boundedSet(state.seenNonces, nonce, entry);
+  // --- bounded caches, fail-closed (R3-idempotency-eviction) ---------------------------------
+  // A store at capacity refuses the new admission (`capacity-exceeded`) instead of evicting a
+  // live record: an admitted capability's outcome is never forgotten inside the isolate's
+  // lifetime, and the replay window is never shortened below the token expiry.
+  const maxRecords = config.maxRecords;
+  const expMs = instantMs(auth.claims.exp);
+
+  const newNonces = [];
+  for (const [nonce, entry] of seenProbe) {
+    if (!state.seenNonces.has(nonce)) newNonces.push([nonce, entry]);
+  }
+  const newWriteKey = !state.writeStore.has(admission.key);
+  const newOutcome = !state.outcomes.has(auth.capabilityId);
+
+  // Fail closed when the bounded stores have no room; nothing is recorded and no effect runs.
+  if (newOutcome && state.outcomes.size >= maxRecords) {
+    return toolRefusal(REASONS.CAPACITY_EXCEEDED, nowMs);
+  }
+  if (newNonces.length > 0 && state.seenNonces.size + newNonces.length > maxRecords) {
+    return toolRefusal(REASONS.CAPACITY_EXCEEDED, nowMs);
+  }
+  if (newWriteKey && state.writeStore.size >= maxRecords) {
+    return toolRefusal(REASONS.CAPACITY_EXCEEDED, nowMs);
+  }
+
+  // The admitted invocation commits its new nonce(s) and its write-admission key; refusals
+  // above never reach this point and leave the stores untouched.
+  for (const [nonce, entry] of newNonces) {
+    state.seenNonces.set(nonce, entry);
+    if (expMs !== null) state.nonceExpiry.set(nonce, expMs);
+  }
+  if (newWriteKey) {
+    state.writeStore.set(admission.key, writeProbe.get(admission.key));
+    if (expMs !== null) state.writeExpiry.set(admission.key, expMs);
+  }
 
   // Idempotent by construction keyed by the capability identifier: a replay for the same
   // capability returns the original outcome and creates no second effect.
-  if (state.outcomes.has(auth.capabilityId)) {
-    return state.outcomes.get(auth.capabilityId);
-  }
+  if (!newOutcome) return state.outcomes.get(auth.capabilityId);
   const result = outcomeFor(auth.capabilityId, args);
-  boundedSet(state.outcomes, auth.capabilityId, result);
+  state.outcomes.set(auth.capabilityId, result);
   state.effects += 1;
   return result;
 }
@@ -504,6 +555,7 @@ function configFor(options, context) {
     action: boundedText(base.action) ? base.action : MCP_ACTION,
     purpose: boundedText(base.purpose) ? base.purpose : MCP_PURPOSE,
     now: typeof base.now === "function" ? base.now() : base.now,
+    maxRecords: positiveInt(base.maxRecords, MAX_RECORDS),
   };
 }
 
@@ -513,7 +565,8 @@ function configFor(options, context) {
  * stateless serverless function, lost on cold start ([L16], [L21]).
  *
  * @param {object} [options] `{rootPublicKey, issuer, revocationList, origin, action, purpose,
- *   now, lastSerial}` or `{resolveConfig(context)}` for a deployable Function reading `env`.
+ *   now, lastSerial, maxRecords}` or `{resolveConfig(context)}` for a deployable Function
+ *   reading `env`. `maxRecords` bounds each in-memory cache (default 512).
  * @returns {object} controller with `onRequestPost`, `onRequestGet`, `onRequestOptions`,
  *   `state` and the validator exports.
  */
@@ -523,6 +576,8 @@ export function createMcpBackend(options = {}) {
     seenNonces: new Map(),
     writeStore: new Map(),
     outcomes: new Map(),
+    nonceExpiry: new Map(),
+    writeExpiry: new Map(),
     effects: 0,
   };
 

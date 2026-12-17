@@ -159,3 +159,98 @@ test("a non-idempotent write is denied by the write gate and leaves no effect", 
   assert.equal(backend.state.effects, 0);
   assert.equal(backend.state.writeStore.size, 0);
 });
+
+test("bounded caches are fail-closed at capacity: no outcome eviction and exactly one effect per capability", async () => {
+  const { rootKey, backend } = createMcpFixture({ backend: { maxRecords: 4 } });
+  const args = bookingArguments();
+  const digest = requestDigestOf(args);
+
+  const admit = async (capabilityId, jti) => {
+    const minted = mintAttenuatedAuthorization(rootKey, { capabilityId, jti, requestDigest: digest });
+    return callTool(backend, validCallArguments(minted.authorization, args));
+  };
+
+  const first = await admit("cap-bounded-a", "jti-bounded-a");
+  assert.equal(first.payload.ok, true);
+  assert.equal(first.payload.outcome.status, "booked");
+  assert.equal((await admit("cap-bounded-b", "jti-bounded-b")).payload.ok, true);
+  assert.equal(backend.state.effects, 2);
+
+  // A fresh authorization for an already-admitted capability returns the original outcome
+  // (idempotent by construction), not a second booking.
+  const reissued = await admit("cap-bounded-a", "jti-bounded-a2");
+  assert.equal(reissued.payload.ok, true);
+  assert.deepEqual(reissued.payload, first.payload);
+  assert.equal(backend.state.effects, 2);
+  assert.equal(backend.state.outcomes.size, 2);
+
+  // Fill the bounded caches to capacity (4): one more capability is admitted.
+  assert.equal((await admit("cap-bounded-c", "jti-bounded-c")).payload.ok, true);
+  assert.equal(backend.state.effects, 3);
+  assert.equal(backend.state.seenNonces.size, 4);
+  assert.equal(backend.state.writeStore.size, 4);
+
+  // At capacity the next distinct capability is refused fail-closed: nothing evicted, no effect.
+  const refused = await admit("cap-bounded-d", "jti-bounded-d");
+  assert.equal(refused.payload.ok, false);
+  assert.equal(refused.payload.reasonCode, "capacity-exceeded");
+  assert.equal(backend.state.effects, 3);
+  assert.equal(backend.state.outcomes.size, 3);
+  assert.equal(backend.state.seenNonces.size, 4);
+  assert.equal(backend.state.writeStore.size, 4);
+
+  // The recorded replay entry and outcome of the first capability were not evicted: its
+  // original token is still refused as a nonce replay and its outcome is still the original.
+  const original = mintAttenuatedAuthorization(rootKey, {
+    capabilityId: "cap-bounded-a",
+    jti: "jti-bounded-a",
+    requestDigest: digest,
+  });
+  const replay = await callTool(backend, validCallArguments(original.authorization, args));
+  assert.equal(replay.payload.ok, false);
+  assert.equal(replay.payload.reasonCode, "nonce-replayed");
+  assert.equal(backend.state.outcomes.get("cap-bounded-a")?.outcome?.status, "booked");
+  assert.equal(backend.state.effects, 3);
+});
+
+test("expired cache entries are pruned so the bounded capacity is reusable", async () => {
+  let currentNow = "2026-12-16T12:00:00Z";
+  const { rootKey, backend } = createMcpFixture({
+    backend: { maxRecords: 2, now: () => currentNow },
+  });
+  const args = bookingArguments();
+  const digest = requestDigestOf(args);
+
+  const shortLived = mintAttenuatedAuthorization(rootKey, {
+    capabilityId: "cap-expiry-a",
+    jti: "jti-expiry-a",
+    requestDigest: digest,
+    exp: "2026-12-16T12:30:00Z",
+  });
+  const first = await callTool(backend, validCallArguments(shortLived.authorization, args));
+  assert.equal(first.payload.ok, true);
+  assert.equal(backend.state.effects, 1);
+  assert.equal(backend.state.seenNonces.size, 1);
+  assert.equal(backend.state.writeStore.size, 1);
+
+  // Past the short-lived token's expiry the token is refused and its expired cache entries are
+  // pruned, so the bounded capacity is available to the next distinct capability.
+  currentNow = "2026-12-16T13:00:00Z";
+  const expired = await callTool(backend, validCallArguments(shortLived.authorization, args));
+  assert.equal(expired.payload.ok, false);
+  assert.equal(expired.payload.reasonCode, "expired");
+
+  const next = mintAttenuatedAuthorization(rootKey, {
+    capabilityId: "cap-expiry-b",
+    jti: "jti-expiry-b",
+    requestDigest: digest,
+    exp: "2026-12-17T12:00:00Z",
+  });
+  const second = await callTool(backend, validCallArguments(next.authorization, args));
+  assert.equal(second.payload.ok, true);
+  assert.equal(backend.state.effects, 2);
+  assert.equal(backend.state.seenNonces.size, 1);
+  assert.equal(backend.state.writeStore.size, 1);
+  assert.equal(backend.state.seenNonces.has("jti-expiry-a"), false);
+});
+
