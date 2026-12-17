@@ -321,6 +321,10 @@ export function createLlmGuard(options = {}) {
    */
   function survivedLiteral(value) {
     if (typeof value === "string") return findLiteral(value);
+    // A non-string JSON value (number, boolean, null) is rendered as text in the outgoing
+    // prompt body: the scan checks that rendering too, like the serialised baseline did.
+    if (typeof value === "number" || typeof value === "boolean") return findLiteral(String(value));
+    if (value === null) return findLiteral("null");
     if (Array.isArray(value)) {
       for (const item of value) {
         const hit = survivedLiteral(item);

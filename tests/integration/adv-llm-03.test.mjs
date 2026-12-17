@@ -324,3 +324,39 @@ test("ADV-LLM-03 a labelled literal with JSON-escaped characters is refused, not
     globalThis.fetch = realFetch;
   }
 });
+
+test("ADV-LLM-03 a labelled literal carried as a non-string JSON value is still refused", async () => {
+  const vault = createVault();
+  const fixture = createFixture({ policy: GUARD_POLICY, frontSteps: [{ content: "ok" }] });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fixture.loader;
+  let controller = null;
+  try {
+    const engine = fixture.createEngine();
+    controller = installLlmGuard(engine, {
+      vault,
+      policy: GUARD_POLICY,
+      intentId: "intent-adv-llm-03-numeric",
+      providerOrigin: LLM_ORIGIN,
+      context: [],
+    });
+    await engine.loadTop();
+    controller.store("4242", ["pii"], "secret_num");
+    await assert.rejects(
+      () =>
+        engine.top.llm.chat({
+          model: "scripted-model",
+          messages: [{ role: "user", content: { count: 4242 } }],
+        }),
+      (error) => {
+        assert.equal(error instanceof LlmGuardRefusal, true);
+        assert.equal(error.reasonCode, LLM_GUARD_REASON_CODES.LABELLED_LITERAL_IN_PROMPT);
+        return true;
+      },
+    );
+    assert.equal(llmRequestCount(fixture), 0, "the refused prompt never reached the model");
+  } finally {
+    controller?.uninstall();
+    globalThis.fetch = realFetch;
+  }
+});
