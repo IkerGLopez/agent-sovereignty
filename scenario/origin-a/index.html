@@ -8,6 +8,14 @@
     <script type="module" src="site.js"></script>
     <style>
       body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+      section { margin-top: 32px; }
+      ul, ol { padding-left: 20px; }
+      li { margin: 6px 0; }
+      li span { display: inline-block; margin-right: 8px; }
+      .note { color: #444; font-size: 0.9rem; }
+      .wallet-masked { color: #8a1c1c; font-weight: 600; }
+      #consent-card { border: 1px solid #1b5e73; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
+      #consent-card button { margin-right: 8px; }
     </style>
   </head>
   <body>
@@ -29,6 +37,30 @@
           </div>
           <div data-ns-slot="settings"></div>
         </div>
+      </section>
+
+      <section id="wallet" aria-labelledby="wallet-heading">
+        <h2 id="wallet-heading">Your wallet</h2>
+        <p class="note">Every field is listed with its declared label. The value of a protected field (any label other than public) is never rendered on this page.</p>
+        <ul id="wallet-fields"></ul>
+      </section>
+
+      <section id="inspector" aria-labelledby="inspector-heading">
+        <h2 id="inspector-heading">Single-turn timeline and decision list</h2>
+        <p class="note">One turn, every hop: its labels, its decision and its receipt. No field value is shown.</p>
+        <p id="turn-status" role="status" data-state="loading">Loading declarations…</p>
+        <p>
+          <button type="button" id="run-turn">Run single turn</button>
+          <label><input type="checkbox" id="standing-consent" checked> Standing consent for the destinations of this turn</label>
+        </p>
+        <div id="consent-card" hidden></div>
+        <h3>Consent prompts</h3>
+        <ul id="consent-log"></ul>
+        <h3>Timeline</h3>
+        <ol id="turn-timeline"></ol>
+        <h3>Decision list</h3>
+        <ul id="decision-list"></ul>
+        <p id="adapter-status" aria-label="Mediation adapters">Installing the mediation adapters…</p>
       </section>
     </main>
   </body>

@@ -43,5 +43,9 @@ export class AssistantMount {
 }
 
 if (typeof window !== "undefined") {
-  await AssistantMount.start();
+  const engine = await AssistantMount.start();
+  // Mount the wallet panel and the single-turn timeline inspector beside the assistant and run
+  // the mediated turn (plan T-031). The assistant keeps its own mount and behaviour (CON-11).
+  const { startOriginA } = await import("./app.js");
+  await startOriginA({ engine });
 }
