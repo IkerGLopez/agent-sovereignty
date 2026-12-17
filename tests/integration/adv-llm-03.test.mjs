@@ -286,3 +286,41 @@ test("ADV-LLM-03 a prompt containing a labelled literal that cannot be redacted 
     globalThis.fetch = realFetch;
   }
 });
+
+test("ADV-LLM-03 a labelled literal with JSON-escaped characters is refused, not forwarded", async () => {
+  const vault = createVault();
+  const fixture = createFixture({ policy: GUARD_POLICY, frontSteps: [{ content: "ok" }] });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fixture.loader;
+  let controller = null;
+  try {
+    const engine = fixture.createEngine();
+    controller = installLlmGuard(engine, {
+      vault,
+      policy: GUARD_POLICY,
+      intentId: "intent-adv-llm-03-escape",
+      providerOrigin: LLM_ORIGIN,
+      context: [],
+    });
+    await engine.loadTop();
+    const escaped = 'sec"ret\\42';
+    controller.store(escaped, ["pii"], "secret_score");
+    await assert.rejects(
+      () =>
+        engine.top.llm.chat({
+          model: "scripted-model",
+          messages: [{ role: "user", content: { [escaped]: "note" } }],
+        }),
+      (error) => {
+        assert.equal(error instanceof LlmGuardRefusal, true);
+        assert.equal(error.reasonCode, LLM_GUARD_REASON_CODES.LABELLED_LITERAL_IN_PROMPT);
+        assert.equal(JSON.stringify(error.receipt).includes('"ret'), false);
+        return true;
+      },
+    );
+    assert.equal(llmRequestCount(fixture), 0, "the refused prompt never reached the model");
+  } finally {
+    controller?.uninstall();
+    globalThis.fetch = realFetch;
+  }
+});

@@ -356,3 +356,34 @@ test("ADV-LLM-01 the reason codes are frozen, distinct and non-empty", () => {
   assert.equal(new Set(values).size, values.length);
   assert.equal(LLM_URL, `${LLM_ORIGIN}/v1/chat/completions`);
 });
+
+test("ADV-LLM-01 a cap that cuts a message never splits a labelled literal into a surviving fragment", async () => {
+  const fixture = createFixture({ policy: GUARD_POLICY, frontSteps: [{ content: "ok" }] });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fixture.loader;
+  let controller = null;
+  try {
+    const engine = fixture.createEngine();
+    const vault = createVault();
+    const ref = vault.store(LABELLED_VALUE, ["pii"], "secret_score");
+    controller = installLlmGuard(engine, {
+      vault,
+      policy: GUARD_POLICY,
+      intentId: "intent-adv-llm-01-split",
+      providerOrigin: LLM_ORIGIN,
+      maxTotalChars: 200,
+      context: [{ field: "secret_score", ref }],
+    });
+    const oversized = "x".repeat(40) + LABELLED_VALUE + "y".repeat(400);
+    await engine.runTurn(oversized);
+    const prompt = capturedPrompts(fixture)[0];
+    const body = JSON.stringify(prompt);
+    assert.equal(body.includes(LABELLED_VALUE.slice(2, 8)), false, "no fragment of the literal survives the cut");
+    assert.equal(body.includes(LABELLED_VALUE), false);
+    assert.ok(controller.prompts[0].capped.truncated >= 1);
+    assert.equal(controller.prompts[0].labels.includes("pii"), true);
+  } finally {
+    controller?.uninstall();
+    globalThis.fetch = realFetch;
+  }
+});

@@ -314,6 +314,31 @@ export function createLlmGuard(options = {}) {
     return ref;
   }
 
+  /**
+   * Scan the decoded redacted messages for a tracked literal (LLM-01): `JSON.stringify` escapes
+   * quotes, backslashes and control characters, so a scan over the serialised form misses a
+   * literal that carries them. Walking the decoded strings and object keys closes that gap.
+   */
+  function survivedLiteral(value) {
+    if (typeof value === "string") return findLiteral(value);
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const hit = survivedLiteral(item);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    if (value !== null && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) {
+        const keyHit = findLiteral(key);
+        if (keyHit) return keyHit;
+        const hit = survivedLiteral(item);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
+
   function findLiteral(text) {
     const literals = [...trackedLiterals.values()].sort((a, b) => b.text.length - a.text.length);
     for (const literal of literals) {
@@ -506,13 +531,11 @@ export function createLlmGuard(options = {}) {
     const model = typeof request.model === "string" ? request.model : null;
     const redactOptions = options.literals === undefined ? undefined : { literals: options.literals };
 
-    // 1. Cap the context (LLM-04).
-    const capped = capMessages(request.messages, maxMessages, maxTotalChars);
-
-    // 2. Redaction pass over the history (LLM-03): labelled literals become reference tokens.
-    let redacted;
+    // 1. Redaction pass over the whole history first (LLM-03): a labelled literal becomes its
+    //    reference token before any cap can cut it in half and leak a fragment.
+    let fullRedacted;
     try {
-      redacted = vault.redactHistory(capped.messages, redactOptions);
+      fullRedacted = vault.redactHistory(request.messages, redactOptions);
     } catch {
       throw promptRefusal({
         reasonCode: LLM_GUARD_REASON_CODES.ADAPTER_ERROR,
@@ -520,6 +543,10 @@ export function createLlmGuard(options = {}) {
         destinationOrigin: providerOrigin,
       });
     }
+
+    // 2. Cap the context (LLM-04) over the redacted history.
+    const capped = capMessages(fullRedacted, maxMessages, maxTotalChars);
+    const redacted = capped.messages;
 
     // 3. The invariant: no labelled literal in an outgoing prompt (LLM-01, LLM-03).
     let serialised;
@@ -532,7 +559,7 @@ export function createLlmGuard(options = {}) {
         destinationOrigin: providerOrigin,
       });
     }
-    const survived = findLiteral(serialised);
+    const survived = survivedLiteral(redacted);
     if (survived) {
       throw promptRefusal({
         reasonCode: LLM_GUARD_REASON_CODES.LABELLED_LITERAL_IN_PROMPT,
@@ -574,7 +601,7 @@ export function createLlmGuard(options = {}) {
 
     // 5. The prompt's label: declared context labels, the labels of the reference tokens the
     //    redacted history carries, and the conversation label (model text is never unlabelled).
-    const labelNames = new Set([...prepared.contextLabelNames, ...refLabelsOf(redacted), ...conversationLabel.names]);
+    const labelNames = new Set([...prepared.contextLabelNames, ...refLabelsOf(fullRedacted), ...conversationLabel.names]);
     const promptLabel = label(labelNames);
 
     const disclosure = mediate(policy, {
