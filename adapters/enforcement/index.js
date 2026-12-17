@@ -840,7 +840,9 @@ export function installEnforcement(engine, options = {}) {
         targetUrl = location;
         targetOrigin = null;
       }
-      const nextInit = hopInit(init, status, currentMethod);
+      // Each hop composes on the init the previous hop actually used, so a 303/302
+      // downgrade keeps holding: the body dropped at hop 1 is not reintroduced at hop 2.
+      const nextInit = hopInit(currentInit, status, currentMethod);
       const nextMethod = nextInit.method;
       if (!targetOrigin) {
         const receipt = refuseRedirect({

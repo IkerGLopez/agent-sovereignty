@@ -424,3 +424,50 @@ test("IT-MED-08 a redirect chain beyond the declared hop limit is denied instead
     globalThis.fetch = realFetch;
   }
 });
+
+test("IT-MED-08 a 303 downgrade stays downgraded: the next hop is issued as GET with no body", async () => {
+  const fixture = createRedirectFixture({
+    routes: [
+      { url: PEER_ORIGIN + "/submit", method: "POST", status: 303, location: MCP_ORIGIN + "/done" },
+      { url: MCP_ORIGIN + "/done", method: "GET", status: 303, location: PEER_ORIGIN + "/final" },
+      { url: PEER_ORIGIN + "/final", method: "GET", status: 200, body: "ok" },
+    ],
+  });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fixture.loader;
+  let controller = null;
+  try {
+    const engine = fixture.createEngine();
+    controller = installEnforcement(engine, {
+      manifest: fixture.manifest,
+      intentId: "intent-med-08",
+      fieldLabels: FIELD_LABELS,
+      destinations: DESTINATIONS,
+    });
+
+    const response = await globalThis.fetch(PEER_ORIGIN + "/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [LABELLED_FIELD]: LABELLED_VALUE }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "ok");
+
+    // The POST body addressed only the first hop. Hop 1 downgraded to GET, and hop 2 must keep
+    // that downgrade: method GET with no body carried along.
+    const hops = fixture.log.map((entry) => [entry.url, entry.method, entry.bodyText]);
+    assert.deepEqual(hops, [
+      [PEER_ORIGIN + "/submit", "POST", JSON.stringify({ [LABELLED_FIELD]: LABELLED_VALUE })],
+      [MCP_ORIGIN + "/done", "GET", null],
+      [PEER_ORIGIN + "/final", "GET", null],
+    ]);
+    assert.equal(fixture.log.every((entry) => entry.redirect === "manual"), true);
+    assert.equal(
+      fixture.log.slice(1).some((entry) => (entry.bodyText ?? "").includes(LABELLED_VALUE)),
+      false,
+    );
+  } finally {
+    controller?.uninstall();
+    globalThis.fetch = realFetch;
+  }
+});
