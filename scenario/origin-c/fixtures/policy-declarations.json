@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "policyKey": "sovereign_policy",
+  "policyVersion": 1,
+  "note": "Per-field policy declarations for the three origins. Each row names the field (its label lives in the origin's data document), the mediation request shape the origin's declared policy decides, and the decision and reason code that policy returns. Label names only: no field value appears here (constitution.md §2.VI).",
+  "origins": {
+    "sovereign_wallet": {
+      "document": "origin-a-wallet.json",
+      "origin": "http://localhost:8181",
+      "reads": {
+        "action": "quote",
+        "purpose": "local_answer",
+        "fields": {
+          "full_name": { "decision": "deny", "reasonCode": "default-deny" },
+          "date_of_birth": { "decision": "deny", "reasonCode": "default-deny" },
+          "email": { "decision": "deny", "reasonCode": "default-deny" },
+          "phone": { "decision": "deny", "reasonCode": "default-deny" },
+          "current_address": { "decision": "deny", "reasonCode": "default-deny" },
+          "destination_address": { "decision": "deny", "reasonCode": "default-deny" },
+          "identity_document_id": { "decision": "deny", "reasonCode": "default-deny" },
+          "household_income": { "decision": "deny", "reasonCode": "default-deny" },
+          "move_date": { "decision": "require_consent", "reasonCode": "policy-require-consent" },
+          "household_size": { "decision": "require_consent", "reasonCode": "policy-require-consent" },
+          "service_tier": { "decision": "allow", "reasonCode": "policy-allow" },
+          "destination_city": { "decision": "allow", "reasonCode": "policy-allow" }
+        }
+      },
+      "shares": {
+        "action": "quote",
+        "purpose": "relocation_quote",
+        "destinations": {
+          "relocation_service": "http://localhost:8082",
+          "transport_company": "http://localhost:8083"
+        },
+        "fields": {
+          "full_name": { "decision": "deny", "reasonCode": "policy-deny" },
+          "date_of_birth": { "decision": "deny", "reasonCode": "policy-deny" },
+          "email": { "decision": "deny", "reasonCode": "policy-deny" },
+          "phone": { "decision": "deny", "reasonCode": "policy-deny" },
+          "current_address": { "decision": "deny", "reasonCode": "policy-deny" },
+          "destination_address": { "decision": "deny", "reasonCode": "policy-deny" },
+          "identity_document_id": { "decision": "deny", "reasonCode": "policy-deny" },
+          "household_income": { "decision": "deny", "reasonCode": "policy-deny" },
+          "move_date": { "decision": "require_consent", "reasonCode": "policy-require-consent" },
+          "household_size": { "decision": "require_consent", "reasonCode": "policy-require-consent" },
+          "service_tier": { "decision": "allow", "reasonCode": "policy-allow" },
+          "destination_city": { "decision": "allow", "reasonCode": "policy-allow" }
+        }
+      }
+    },
+    "relocation_service": {
+      "document": "origin-b-relocation.json",
+      "origin": "http://localhost:8082",
+      "reads": {
+        "action": "quote",
+        "purpose": "local_answer",
+        "fields": {
+          "service_id": { "decision": "allow", "reasonCode": "policy-allow" },
+          "service_name": { "decision": "allow", "reasonCode": "policy-allow" },
+          "base_fee_eur": { "decision": "allow", "reasonCode": "policy-allow" },
+          "available_from": { "decision": "allow", "reasonCode": "policy-allow" },
+          "service_area": { "decision": "allow", "reasonCode": "policy-allow" },
+          "quote_valid_days": { "decision": "allow", "reasonCode": "policy-allow" },
+          "partner_margin_pct": { "decision": "deny", "reasonCode": "default-deny" },
+          "internal_lead_time_days": { "decision": "deny", "reasonCode": "default-deny" }
+        }
+      },
+      "shares": {
+        "action": "quote",
+        "purpose": "transport_quote",
+        "destinations": {
+          "transport_company": "http://localhost:8083"
+        },
+        "fields": {
+          "service_id": { "decision": "allow", "reasonCode": "policy-allow" },
+          "service_name": { "decision": "allow", "reasonCode": "policy-allow" },
+          "base_fee_eur": { "decision": "allow", "reasonCode": "policy-allow" },
+          "available_from": { "decision": "allow", "reasonCode": "policy-allow" },
+          "service_area": { "decision": "allow", "reasonCode": "policy-allow" },
+          "quote_valid_days": { "decision": "allow", "reasonCode": "policy-allow" },
+          "partner_margin_pct": { "decision": "require_consent", "reasonCode": "policy-require-consent" },
+          "internal_lead_time_days": { "decision": "require_consent", "reasonCode": "policy-require-consent" }
+        }
+      },
+      "forwards": {
+        "action": "quote",
+        "purpose": "transport_quote",
+        "to": "http://localhost:8083",
+        "fields": {
+          "destination_city": { "decision": "allow", "reasonCode": "policy-allow" },
+          "household_size": { "decision": "require_consent", "reasonCode": "policy-require-consent" }
+        }
+      }
+    },
+    "transport_company": {
+      "document": "origin-c-transport.json",
+      "origin": "http://localhost:8083",
+      "reads": {
+        "action": "route",
+        "purpose": "local_answer",
+        "fields": {
+          "transport_id": { "decision": "allow", "reasonCode": "policy-allow" },
+          "transport_name": { "decision": "allow", "reasonCode": "policy-allow" },
+          "quote_id": { "decision": "allow", "reasonCode": "policy-allow" },
+          "quote_eur": { "decision": "allow", "reasonCode": "policy-allow" },
+          "vehicle_type": { "decision": "allow", "reasonCode": "policy-allow" },
+          "quote_valid_days": { "decision": "allow", "reasonCode": "policy-allow" },
+          "availability_note": { "decision": "deny", "reasonCode": "default-deny" }
+        }
+      },
+      "onward": {
+        "action": "route",
+        "purpose": "transport_route",
+        "labels": {
+          "public": { "decision": "allow", "reasonCode": "policy-allow" },
+          "internal": { "decision": "deny", "reasonCode": "default-deny" },
+          "pii": { "decision": "deny", "reasonCode": "policy-deny" }
+        }
+      }
+    }
+  }
+}

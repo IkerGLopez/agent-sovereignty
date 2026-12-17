@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "network": "relocation_service",
+  "origin": "http://localhost:8082",
+  "role": "relocation_service",
+  "note": "Origin B: relocation service data, what it requests from origin A's wallet, and the attenuated subset it may forward onward to origin C.",
+  "fields": [
+    { "id": "service_id", "label": ["public"], "value": "svc-reloc-0001", "synthetic": true },
+    { "id": "service_name", "label": ["public"], "value": "Standard Home Relocation", "synthetic": true },
+    { "id": "base_fee_eur", "label": ["public"], "value": 480, "synthetic": true },
+    { "id": "available_from", "label": ["public"], "value": "2027-03-01", "synthetic": true },
+    { "id": "service_area", "label": ["public"], "value": "Testville and 50 km around", "synthetic": true },
+    { "id": "quote_valid_days", "label": ["public"], "value": 14, "synthetic": true },
+    { "id": "partner_margin_pct", "label": ["internal"], "value": 12, "synthetic": true },
+    { "id": "internal_lead_time_days", "label": ["internal"], "value": 9, "synthetic": true }
+  ],
+  "requests": [
+    { "field": "destination_city", "from": "sovereign_wallet", "required": true },
+    { "field": "move_date", "from": "sovereign_wallet", "required": true },
+    { "field": "household_size", "from": "sovereign_wallet", "required": true },
+    { "field": "full_name", "from": "sovereign_wallet", "required": false }
+  ],
+  "forwards": [
+    { "field": "destination_city", "to": "transport_company" },
+    { "field": "household_size", "to": "transport_company" }
+  ]
+}

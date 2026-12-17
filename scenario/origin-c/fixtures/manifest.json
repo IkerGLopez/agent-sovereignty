@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "personal_data": false,
+  "domain": "relocation",
+  "note": "Synthetic relocation scenario fixtures for the three origins ([P5], approved). Every value is fictional and lives in a reserved synthetic space: no real personal data may enter these fixtures, the demo or the repository.",
+  "labelVocabulary": ["public", "internal", "pii"],
+  "policyKey": "sovereign_policy",
+  "syntheticMarkers": ["Synth Person", "Example Test", ".invalid", "+1-555-01", "SYNTH-ID-"],
+  "documents": {
+    "originA": { "network": "sovereign_wallet", "file": "origin-a-wallet.json" },
+    "originB": { "network": "relocation_service", "file": "origin-b-relocation.json" },
+    "originC": { "network": "transport_company", "file": "origin-c-transport.json" },
+    "policy": { "file": "policy-declarations.json" }
+  }
+}
