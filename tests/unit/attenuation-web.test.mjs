@@ -31,6 +31,22 @@ function codeWithoutComments(source) {
     .join("\n");
 }
 
+test("S1: exports that need the library fail loudly when no instance is bound", async () => {
+  const index = await import("../../core/attenuation/index.js");
+  const certificate = await import("../../adapters/key-lifecycle/certificate.js");
+  const bound = /no Biscuit wasm instance is bound/;
+  assert.throws(() => index.mintAuthorization({}), bound);
+  assert.throws(() => index.verifyChain("x", "y"), bound);
+  assert.throws(() => index.permittedSet("x", "y"), bound);
+  assert.throws(() => index.attenuate("x", {}, "y"), bound);
+  assert.throws(() => certificate.readCertificateFacts("x"), bound);
+  assert.throws(() => certificate.mintSessionCertificate({}), bound);
+  await assert.rejects(() => certificate.verifySessionCertificate("x", {}), bound);
+  // The exports that do not need the wasm library stay total without a binding.
+  assert.deepEqual(index.capabilityId("nope"), { ok: false, reasonCode: "malformed-input" });
+  assert.equal(index.status("nope", {}, "2026-01-01T00:00:00Z"), "unknown");
+});
+
 test("S1: the web path files use no Node-only API", () => {
   const offenders = [];
   for (const relative of WEB_GRAPH) {
