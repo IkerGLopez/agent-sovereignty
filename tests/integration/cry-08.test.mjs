@@ -319,8 +319,8 @@ test("IT-CRY-08 the certificate and the delegation token share the Biscuit forma
 
   // The same at the peer door of the delegation adapter: refused, no value, no permit.
   const doorRefused = handlePeerRequest(
-    { kind: "authorization", authorization: certificate, recipient: PEER, action: CERTIFICATE_ACTION, purpose: "booking", now: NOW },
-    { rootKey: fixture.rootPublicKey },
+    { kind: "authorization", authorization: certificate },
+    { rootKey: fixture.rootPublicKey, recipient: PEER, action: CERTIFICATE_ACTION, purpose: "booking", now: NOW },
   );
   assert.equal(doorRefused.ok, false);
   assert.equal(doorRefused.decision, "deny");
