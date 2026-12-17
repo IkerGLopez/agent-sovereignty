@@ -26,6 +26,11 @@ import {
 } from "./inspector.js";
 import { ADAPTER_NAMES, installOriginALayer } from "./wiring.js";
 import { issue } from "./layer/core/receipts/index.js";
+import {
+  buildConsentBoundaryPlan,
+  createBoundaryComposition,
+  runConsentBoundary,
+} from "./cross-origin-consent.js";
 
 const FIXTURES = new URL("./fixtures/", import.meta.url);
 const SITE_BASE = new URL("./", import.meta.url);
@@ -83,6 +88,8 @@ export async function startOriginA(options = {}) {
   const consentRecords = [];
   let pendingHop = null;
   let pendingAnswer = null;
+  let forceInteractiveConsent = false;
+  let onConsentShown = null;
 
   function recordConsent(info, answer) {
     const record = {
@@ -97,9 +104,9 @@ export async function startOriginA(options = {}) {
   }
 
   async function consentHook(info) {
-    if (standingConsent && standingConsent.checked) {
+    if (!forceInteractiveConsent && standingConsent && standingConsent.checked) {
       const record = recordConsent(info, "allow");
-      renderConsentCard(consentCard, record, { interactive: false });
+      renderConsentCard(consentCard, record, { interactive: false, remembered: true });
       return "always";
     }
     const preview = { destination: info && typeof info.peerOrigin === "string" ? info.peerOrigin : "", fields: "", labels: "", answer: "" };
@@ -107,6 +114,7 @@ export async function startOriginA(options = {}) {
     preview.fields = hop ? hop.fields.join(", ") : "";
     preview.labels = hop ? hop.labels.join(", ") : "";
     renderConsentCard(consentCard, preview, { interactive: true });
+    if (typeof onConsentShown === "function") onConsentShown();
     const answer = await new Promise((resolve) => {
       pendingAnswer = resolve;
     });
@@ -253,10 +261,98 @@ export async function startOriginA(options = {}) {
     return view;
   }
 
+  async function runConsentFlow() {
+    status.dataset.state = "running";
+    status.textContent = "Running the cross-origin consent boundary…";
+    setInspectorState(inspector, { state: "running" });
+    inspector.dataset.flow = "consent";
+    const peer = layer.resolvePeerIdentity(declarations.links, {
+      sourceOrigin: origin,
+      network: declarations.wallet.network,
+      reference: "relocation",
+    });
+    if (!peer.ok) {
+      status.dataset.state = "refused";
+      status.textContent = "The cross-origin boundary was refused: " + peer.reasonCode + ".";
+      setInspectorState(inspector, { state: "refused" });
+      return null;
+    }
+    let plan;
+    try {
+      plan = buildTurnPlan({
+        wallet: declarations.wallet,
+        relocation: declarations.relocation,
+        policyDeclarations: declarations.policyDeclarations,
+        origin,
+        peerOrigin: peer.peer.origin,
+        labelOrder: declarations.fixtureManifest.labelVocabulary,
+      });
+    } catch {
+      status.dataset.state = "refused";
+      status.textContent = "The cross-origin boundary was refused: the declarations could not shape a request.";
+      setInspectorState(inspector, { state: "refused" });
+      return null;
+    }
+    const hops = buildConsentBoundaryPlan(plan);
+    const hopById = new Map(hops.map((hop) => [hop.id, hop]));
+    const composition = createBoundaryComposition();
+    const events = [];
+    const shown = [];
+    let consentShown = false;
+    forceInteractiveConsent = true;
+    onConsentShown = () => {
+      consentShown = true;
+      events.push("consent-shown");
+    };
+    let boundary;
+    try {
+      boundary = await runConsentBoundary({
+        hops,
+        composition,
+        requestConsent: (info) => engine.requestConsent(info),
+        send: async () => {
+          if (!consentShown) throw new Error("send before consent");
+          return true;
+        },
+        onEvent: (event, detail) => {
+          events.push(event);
+          shown.push({ event, hopId: detail && detail.hopId ? detail.hopId : "" });
+          if (event === "consent-requested") pendingHop = hopById.get(detail.hopId) || null;
+        },
+      });
+    } finally {
+      forceInteractiveConsent = false;
+      onConsentShown = null;
+      pendingHop = null;
+    }
+    const consentBeforeSend =
+      events.includes("consent-shown") &&
+      (boundary.sentCount === 0 || events.indexOf("consent-shown") < events.indexOf("send"));
+    inspector.dataset.boundaryState = boundary.state;
+    inspector.dataset.sentCount = String(boundary.sentCount);
+    inspector.dataset.budgetRemoteCalls = String(boundary.remoteCalls);
+    inspector.dataset.budgetReleased = String(boundary.budgetReleased);
+    inspector.dataset.consentShownBeforeSend = String(consentBeforeSend);
+    inspector.dataset.boundaryEvents = JSON.stringify(events);
+    status.dataset.state = boundary.state === "complete" ? "complete" : "refused";
+    status.textContent =
+      boundary.state === "complete"
+        ? "Cross-origin boundary complete: " + boundary.sentCount + " hop(s) sent after consent."
+        : "The cross-origin turn stopped: consent declined and the remote budget released; nothing was sent.";
+    setInspectorState(inspector, { state: boundary.state === "complete" ? "complete" : "refused" });
+    if (typeof window !== "undefined") {
+      window.__originA = { engine, layer, plan, hops, boundary, events, shown };
+    }
+    return boundary;
+  }
+
+  const flow = typeof location !== "undefined" ? new URLSearchParams(location.search).get("flow") : null;
   if (runButton) {
     runButton.addEventListener("click", () => {
-      runTurn();
+      if (flow === "consent") runConsentFlow();
+      else runTurn();
     });
   }
+  if (flow === "consent") return runConsentFlow();
   return runTurn();
 }

@@ -175,7 +175,13 @@ export function renderConsentCard(card, record, options = {}) {
       nodes.push(button);
     }
   } else {
-    nodes.push(span(documentRef, "consent-answer", "answer: " + record.answer + " (standing consent)"));
+    nodes.push(
+      span(
+        documentRef,
+        "consent-answer",
+        "answer: " + record.answer + (options.remembered ? " (standing consent)" : ""),
+      ),
+    );
   }
   card.replaceChildren(...nodes);
 }

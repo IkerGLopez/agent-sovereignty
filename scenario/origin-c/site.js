@@ -1,7 +1,7 @@
 // Mounts the browser runtime in index.html for Transport Company.
 // Adapted from the upstream template skills/agentify-website/templates/site.js
-// (Apache-2.0, pinned in docs/spec-baseline.md); no irreversible actions exist yet,
-// so no confirmation dialog is wired here.
+// (Apache-2.0, pinned in docs/spec-baseline.md); the Origin C transport peer and cross-origin
+// consent participant mount beside the assistant (spec S4 / T-033).
 export class AssistantMount {
   static GREETING = "Ask me about what Transport Company publishes.";
 
@@ -43,5 +43,7 @@ export class AssistantMount {
 }
 
 if (typeof window !== "undefined") {
-  await AssistantMount.start();
+  const engine = await AssistantMount.start();
+  const { startOriginC } = await import("./app.js");
+  await startOriginC({ engine });
 }

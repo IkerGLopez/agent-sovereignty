@@ -65,21 +65,28 @@ export function findBrowser() {
 }
 
 /** Serve one directory over loopback HTTP (no-store, CORS open). */
-export async function serveDir(dir) {
+export async function serveDir(dir, options = {}) {
   const root = path.resolve(dir);
+  const transform = typeof options.transform === "function" ? options.transform : null;
+  const requests = [];
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
       let rel = decodeURIComponent(url.pathname);
       if (rel.endsWith("/")) rel += "index.html";
+      requests.push({ method: req.method, path: rel, search: url.search });
       const file = path.resolve(root, "." + rel);
       if (file !== root && !file.startsWith(root + path.sep)) {
         res.writeHead(403, { "Access-Control-Allow-Origin": "*" });
         res.end("forbidden");
         return;
       }
-      const body = await readFile(file);
+      let body = await readFile(file);
       const type = MIME.get(path.extname(file).toLowerCase()) || "application/octet-stream";
+      if (transform) {
+        const changed = await transform({ path: rel, search: url.search, type, body });
+        if (changed !== undefined) body = changed;
+      }
       res.writeHead(200, {
         "Content-Type": type,
         "Access-Control-Allow-Origin": "*",
@@ -98,6 +105,7 @@ export async function serveDir(dir) {
   const { port } = server.address();
   return {
     origin: `http://127.0.0.1:${port}`,
+    requests,
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }

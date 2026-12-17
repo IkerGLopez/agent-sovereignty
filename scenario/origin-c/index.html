@@ -8,6 +8,12 @@
     <script type="module" src="site.js"></script>
     <style>
       body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+      section { margin-top: 32px; }
+      ul, ol { padding-left: 20px; }
+      li { margin: 6px 0; }
+      li span { display: inline-block; margin-right: 8px; }
+      .note { color: #444; font-size: 0.9rem; }
+      .transport-masked { color: #8a1c1c; font-weight: 600; }
     </style>
   </head>
   <body>
@@ -29,6 +35,21 @@
           </div>
           <div data-ns-slot="settings"></div>
         </div>
+      </section>
+
+      <section id="transport" aria-labelledby="transport-heading">
+        <h2 id="transport-heading">Transport peer fields</h2>
+        <p class="note">Every field is listed with its declared label. The value of a protected field (any label other than public) is never rendered on this page.</p>
+        <ul id="transport-fields"></ul>
+      </section>
+
+      <section id="transport-peer" aria-labelledby="peer-heading" data-peer-state="loading">
+        <h2 id="peer-heading">Cross-origin consent participant and onward decisions</h2>
+        <p class="note">Origin C is the leaf transport peer. Its published policy decides each onward share request by label; no field value is shown.</p>
+        <p id="peer-status" role="status" data-state="loading">Loading declarations…</p>
+        <h3>Onward decisions</h3>
+        <ul id="onward-decisions"></ul>
+        <p id="adapter-status" aria-label="Mediation adapters">Installing the mediation adapters…</p>
       </section>
     </main>
   </body>

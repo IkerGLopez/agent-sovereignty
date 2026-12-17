@@ -27,6 +27,7 @@ import { installFailClosed } from "./layer/adapters/fail-closed/index.js";
 import { installDelegation, resolvePeerIdentity } from "./layer/adapters/delegation/index.js";
 import { installLlmGuard } from "./layer/adapters/llm-guard/index.js";
 import { installKeyLifecycle } from "./layer/adapters/key-lifecycle/index.js";
+import { installPeerPolicy } from "./peer-policy.js";
 
 /** The adapters wired into the Origin A page, in installation order. */
 export const ADAPTER_NAMES = Object.freeze([
@@ -76,6 +77,7 @@ export async function installOriginALayer(input) {
   });
   const fieldLabels = fieldLabelsOf(wallet);
   const enforcement = installEnforcement(engine, { manifest, intentId, fieldLabels });
+  const peerPolicy = installPeerPolicy(engine, { manifest });
   const failClosed = installFailClosed(engine, { manifest, intentId, fieldLabels });
   const delegation = installDelegation(engine, {
     links: async () => links,
@@ -92,6 +94,7 @@ export async function installOriginALayer(input) {
     policySource,
     consent,
     enforcement,
+    peerPolicy,
     failClosed,
     delegation,
     llmGuard,
