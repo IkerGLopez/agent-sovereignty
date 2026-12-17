@@ -111,3 +111,16 @@ The debts not closable without Phase 3 work stay open for their named tasks: the
 wiring (Phase 3), the fail-closed non-JSON body rule, the deployed certificate endpoint and publisher
 root key in the platform secret store (T-035), the open `[L#]` limits and the limits recorded in T2
 (`docs/threat-model.md` §8).
+
+## Native review (Receipt-driven development on)
+
+Range `main..a086e53`, tier high (escalated item 3), frozen 742 original changed lines, lineage
+`review-8c7cbef7587e2cbb`, four lenses plus the refuter: one CRITICAL correction finding `R2-001`
+(`core/attenuation/biscuit-core.js:53-62`: the one-instance guard was a check-then-act across an
+await) and nine non-blocking advisory findings. Correction plan: 80 diff lines of the frozen 200
+budget. Correction commit `a086e53` (41 diff lines): one state variable with a `BINDING` sentinel,
+synchronous claim before the first await, release on throw; concurrent-bind assertion in
+`tests/unit/attenuation-web.test.mjs` (RED 3 pass / 1 fail, exit 1 → GREEN focused 7/7, suite
+189/189, conformance 42/42, exit 0). The targeted validator approved and the
+`acknowledge-approved` continuation burned the authority; delivery is ordinary repository policy
+and this record commit is docs-only beyond the approved candidate `a086e53`.
