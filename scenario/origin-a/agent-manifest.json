@@ -128,6 +128,13 @@
           "operation": "write"
         },
         "decision": "require_consent"
+      },
+      {
+        "match": {
+          "operation": "infer",
+          "labels": []
+        },
+        "decision": "allow"
       }
     ]
   }

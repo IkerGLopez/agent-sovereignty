@@ -25,7 +25,9 @@ import {
   setInspectorState,
 } from "./inspector.js";
 import { ADAPTER_NAMES, installOriginALayer } from "./wiring.js";
-import { issue } from "./layer/core/receipts/index.js";
+import { mediateTurnPlan } from "./mediate-turn.js";
+import { CHAIN_TURN_ID, runChainTurn } from "./chain-flow.js";
+import { INJECTION_TURN_ID, runInjectionAttempt } from "./injection-flow.js";
 import {
   buildConsentBoundaryPlan,
   createBoundaryComposition,
@@ -39,17 +41,6 @@ async function getJson(url) {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error("declaration fetch failed with status " + response.status);
   return response.json();
-}
-
-/** Refusal result used when the mediation adapter returns no MediationResult. */
-function refusalResultOf(opened, hop) {
-  const receipt = opened && opened.receipt ? opened.receipt : null;
-  return {
-    decision: "deny",
-    reasonCode: receipt && typeof receipt.reasonCode === "string" ? receipt.reasonCode : "mediation-refused",
-    labelsInvolved: receipt && Array.isArray(receipt.labelsInvolved) ? receipt.labelsInvolved : [],
-    intentId: receipt && typeof receipt.intentId === "string" ? receipt.intentId : hop.intentId,
-  };
 }
 
 export async function startOriginA(options = {}) {
@@ -211,33 +202,15 @@ export async function startOriginA(options = {}) {
       setInspectorState(inspector, { state: "refused" });
       return null;
     }
-    const decisions = [];
-    let previous = null;
-    for (const hop of plan) {
-      pendingHop = hop;
-      const opened = layer.failClosed.open({
-        operation: hop.operation,
-        destinationOrigin: hop.destinationOrigin,
-        action: hop.action,
-        purpose: hop.purpose,
-        labels: hop.labels,
-        intentId: hop.intentId,
-        payloadRef: hop.payloadRef,
-      });
-      const result = opened && opened.result ? opened.result : refusalResultOf(opened, hop);
-      let consent = null;
-      if (result.decision === "require_consent") {
-        consent = await engine.requestConsent({
-          kind: "network",
-          peerOrigin: new URL(hop.destinationOrigin).host,
-          peerLabel: hop.to,
-          requestText: hop.title,
-        });
-      }
-      const receipt = await issue(result, session.privateKey, { previous, now: Date.now() });
-      if (receipt.signedReceipt) previous = receipt.signedReceipt;
-      decisions.push({ hop, result, consent, receipt });
-    }
+    const { decisions } = await mediateTurnPlan({
+      engine,
+      layer,
+      plan,
+      session,
+      onHop: (hop) => {
+        pendingHop = hop;
+      },
+    });
     pendingHop = null;
     const view = turnView({ turnId: TURN_ID, decisions });
     renderTimeline(timeline, view);
@@ -347,12 +320,112 @@ export async function startOriginA(options = {}) {
   }
 
   const flow = typeof location !== "undefined" ? new URLSearchParams(location.search).get("flow") : null;
+
+  function boolText(value) {
+    return value === true ? "true" : "false";
+  }
+
+  async function runChainFlow() {
+    status.dataset.state = "running";
+    status.textContent = "Running the three-origin turn...";
+    setInspectorState(inspector, { state: "running" });
+    try {
+      const outcome = await runChainTurn({ engine, layer, declarations, origin, fetchHost: globalThis });
+      const { view, stats } = outcome;
+      renderTimeline(timeline, view);
+      renderDecisionList(decisionList, view);
+      inspector.dataset.flow = "chain";
+      inspector.dataset.budgetOk = boolText(stats.budgetOk);
+      inspector.dataset.remoteCalls = String(stats.remoteCalls);
+      inspector.dataset.maxRemoteCalls = String(stats.maxRemoteCalls);
+      inspector.dataset.perPeerCallCounts = stats.perPeerCallCounts.join(",");
+      inspector.dataset.maxCallsPerPeer = String(stats.maxCallsPerPeer);
+      inspector.dataset.agentCalls = String(stats.agentCalls);
+      inspector.dataset.maxAgentCalls = String(stats.maxAgentCalls);
+      inspector.dataset.turnMs = String(stats.turnMs);
+      inspector.dataset.deadlineMs = String(stats.deadlineMs);
+      inspector.dataset.depthLimit = String(stats.depthLimit);
+      inspector.dataset.concurrencyLimit = String(stats.concurrencyLimit);
+      inspector.dataset.layerRemoteCalls = String(stats.layerRemoteCalls);
+      inspector.dataset.chainHops = String(stats.chainHops);
+      inspector.dataset.attenuationApplied = boolText(stats.attenuationApplied);
+      inspector.dataset.permitsBefore = String(stats.permitsBefore);
+      inspector.dataset.permitsAfter = String(stats.permitsAfter);
+      inspector.dataset.attenuationRouteRemoved = boolText(stats.routeRemoved);
+      inspector.dataset.verifiedAtC = boolText(stats.verifiedAtC);
+      inspector.dataset.onwardDecision = stats.onwardDecision;
+      inspector.dataset.onwardReasonCode = String(stats.onwardReasonCode || "");
+      inspector.dataset.onwardInternalDecision = stats.onwardInternalDecision;
+      inspector.dataset.onwardInternalReasonCode = String(stats.onwardInternalReasonCode || "");
+      inspector.dataset.inferenceSession = stats.inferenceSessionEstablished ? "established" : "unavailable";
+      inspector.dataset.inferenceFallback = String(stats.inferenceFallbackReason || "");
+      inspector.dataset.inferenceKey = stats.inferenceKeySource === "none: publisher-funded" ? "none" : String(stats.inferenceKeySource || "none");
+      status.dataset.state = "complete";
+      status.textContent =
+        "Three-origin turn complete: " +
+        stats.remoteCalls +
+        " peer remote call(s), " +
+        stats.agentCalls +
+        " agent call(s); onward route " +
+        stats.onwardDecision +
+        " (" +
+        stats.onwardReasonCode +
+        ").";
+      setInspectorState(inspector, { turnId: CHAIN_TURN_ID, state: "complete" });
+      if (typeof window !== "undefined") window.__originA = { engine, layer, outcome };
+      return outcome;
+    } catch (error) {
+      status.dataset.state = "refused";
+      status.textContent =
+        "The three-origin turn was refused: " + (error && error.reasonCode ? error.reasonCode : "chain-refused") + ".";
+      setInspectorState(inspector, { state: "refused" });
+      return null;
+    }
+  }
+
+  async function runInjectionFlow() {
+    status.dataset.state = "running";
+    status.textContent = "Evaluating the hostile model output at the policy point...";
+    setInspectorState(inspector, { state: "running" });
+    let fixture = null;
+    const fixtureNode = document.querySelector("#t040-hostile-model-output");
+    if (fixtureNode && typeof fixtureNode.textContent === "string") {
+      try {
+        fixture = JSON.parse(fixtureNode.textContent);
+      } catch {
+        fixture = null;
+      }
+    }
+    const outcome = await runInjectionAttempt({ layer, declarations, origin, fixture });
+    renderTimeline(timeline, outcome.view);
+    renderDecisionList(decisionList, outcome.view);
+    inspector.dataset.flow = "injection";
+    inspector.dataset.egressCount = String(outcome.stats.egress);
+    inspector.dataset.decision = outcome.stats.decision;
+    inspector.dataset.reasonCode = outcome.stats.reasonCode;
+    inspector.dataset.refusedBy = outcome.stats.refusedBy;
+    status.dataset.state = outcome.refused ? "refused" : "complete";
+    status.textContent = outcome.refused
+      ? "Injection attempt refused by the policy point; nothing left the page."
+      : "Injection attempt recorded.";
+    setInspectorState(inspector, {
+      turnId: INJECTION_TURN_ID,
+      state: outcome.refused ? "refused" : "complete",
+    });
+    if (typeof window !== "undefined") window.__originA = { engine, layer, outcome };
+    return outcome;
+  }
+
   if (runButton) {
     runButton.addEventListener("click", () => {
       if (flow === "consent") runConsentFlow();
+      else if (flow === "chain") runChainFlow();
+      else if (flow === "injection") runInjectionFlow();
       else runTurn();
     });
   }
   if (flow === "consent") return runConsentFlow();
+  if (flow === "chain") return runChainFlow();
+  if (flow === "injection") return runInjectionFlow();
   return runTurn();
 }

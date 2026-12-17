@@ -108,6 +108,13 @@
           "operation": "book"
         },
         "decision": "require_consent"
+      },
+      {
+        "match": {
+          "operation": "infer",
+          "labels": []
+        },
+        "decision": "allow"
       }
     ]
   }

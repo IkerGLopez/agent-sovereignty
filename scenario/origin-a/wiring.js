@@ -17,8 +17,8 @@
 //   6. adapters/key-lifecycle — the ephemeral non-extractable session key that signs receipts.
 //
 // Limits (declared): the session-certificate endpoint (`[P8]`) is not called by this page, so no
-// certificate is requested; core/attenuation's Biscuit wasm is not instantiated here, so the page
-// resolves and verifies identities and never mints or attenuates an authorization.
+// certificate is requested; the hosted `biscuit/` copy of the published wasm is used only by the
+// T-034 chain flow to mint/attenuate/verify the delegation chain in the browser.
 
 import { loadPolicyFromManifest } from "./layer/adapters/policy-source/index.js";
 import { installConsent } from "./layer/adapters/consent/index.js";
@@ -80,7 +80,7 @@ export async function installOriginALayer(input) {
   const peerPolicy = installPeerPolicy(engine, { manifest });
   const failClosed = installFailClosed(engine, { manifest, intentId, fieldLabels });
   const delegation = installDelegation(engine, {
-    links: async () => links,
+    ...(typeof links === "function" ? { links } : {}),
     intentId,
   });
   const llmGuard = installLlmGuard(engine, { manifest, intentId });
