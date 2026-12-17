@@ -4,9 +4,10 @@
 // POST /api/mcp speaks MCP 2025-06-18 over JSON-RPC 2.0 / HTTP: initialize,
 // notifications/initialized, tools/list (exactly one tool) and tools/call. The handler and the
 // independent validator live in `scenario/origin-b/mcp-backend.js` so the exact same code runs
-// offline in Node tests and in the Function. This entry only binds the published
-// @biscuit-auth/biscuit-wasm 0.6.0 instance by hand (the same loader as the T-009 Function of
-// docs/evidence/T-009-biscuit-spike.md) and reads the backend configuration from `context.env`:
+// offline in Node tests and in the Function. This entry only reuses the worker's single
+// hand-bound
+// @biscuit-auth/biscuit-wasm 0.6.0 instance (`functions/_lib/biscuit.js`: one instance per worker
+// module graph, bound at module scope) and reads the backend configuration from `context.env`:
 //
 //   MCP_ROOT_PUBLIC_KEY   pinned Ed25519 root public key (`ed25519/<64 hex>`); never from a request
 //   MCP_ISSUER            expected issuing origin of the revocation list
@@ -15,18 +16,17 @@
 //
 // No private key and no provider key live in this file or in any client bundle (`[P7]`).
 
-import wasmModule from "../../node_modules/@biscuit-auth/biscuit-wasm/module/biscuit_bg.wasm";
-import * as biscuitGlue from "../../node_modules/@biscuit-auth/biscuit-wasm/module/biscuit_bg.js";
-import { instantiateBiscuit } from "../../core/attenuation/biscuit-core.js";
+import { ensureBiscuit } from "../_lib/biscuit.js";
 import { createMcpBackend } from "../../scenario/origin-b/mcp-backend.js";
 
-await instantiateBiscuit(biscuitGlue, wasmModule);
+await ensureBiscuit();
 
 const backend = createMcpBackend({
   resolveConfig(context) {
     const env = context && context.env && typeof context.env === "object" ? context.env : {};
+    const text = (value) => (typeof value === "string" ? value.trim() : value);
     let revocationList = null;
-    if (typeof env.MCP_REVOCATION_LIST === "string" && env.MCP_REVOCATION_LIST.length > 0) {
+    if (typeof env.MCP_REVOCATION_LIST === "string" && env.MCP_REVOCATION_LIST.trim().length > 0) {
       try {
         revocationList = JSON.parse(env.MCP_REVOCATION_LIST);
       } catch {
@@ -34,13 +34,13 @@ const backend = createMcpBackend({
       }
     }
     return {
-      rootPublicKey: env.MCP_ROOT_PUBLIC_KEY,
-      issuer: env.MCP_ISSUER,
+      rootPublicKey: text(env.MCP_ROOT_PUBLIC_KEY),
+      issuer: text(env.MCP_ISSUER),
       revocationList,
-      origin: env.MCP_ORIGIN,
-      action: env.MCP_ACTION,
-      purpose: env.MCP_PURPOSE,
-      now: env.MCP_NOW,
+      origin: text(env.MCP_ORIGIN),
+      action: text(env.MCP_ACTION),
+      purpose: text(env.MCP_PURPOSE),
+      now: text(env.MCP_NOW),
     };
   },
 });

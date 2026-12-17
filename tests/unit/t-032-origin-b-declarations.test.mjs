@@ -48,8 +48,11 @@ test("Origin B declares the single serverless MCP tool in its manifest and deriv
 
 test("the deployable Pages Function entry wraps the single MCP backend with the worker wasm loader", async () => {
   const source = await readFile(path.join(ROOT, "functions", "api", "mcp.js"), "utf8");
-  assert.ok(source.includes("biscuit_bg.wasm"), "the Function instantiates the published wasm by hand");
-  assert.ok(source.includes("instantiateBiscuit"), "the Function binds the core wasm loader");
+  const loader = await readFile(path.join(ROOT, "functions", "_lib", "biscuit.js"), "utf8");
+  assert.ok(source.includes("_lib/biscuit.js"), "the Function reuses the shared worker wasm loader");
+  assert.ok(source.includes("ensureBiscuit"), "the Function reuses the worker's single bound wasm instance");
+  assert.ok(loader.includes("biscuit_bg.wasm"), "the shared loader instantiates the published wasm by hand");
+  assert.ok(loader.includes("instantiateBiscuit"), "the shared loader binds the core wasm loader");
   assert.ok(source.includes("createMcpBackend"), "the Function reuses the offline-tested backend");
   assert.ok(/export\s+(async\s+)?function\s+onRequestPost/.test(source), "the Function exports onRequestPost");
   assert.ok(/export\s+(async\s+)?function\s+onRequestGet/.test(source), "the Function exports onRequestGet");

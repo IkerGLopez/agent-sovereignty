@@ -136,6 +136,11 @@ function boundedText(value) {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_TEXT;
 }
 
+/** Trim an environment binding: a secret piped into the platform store may carry a line ending. */
+function trimmedText(value) {
+  return typeof value === "string" ? value.trim() : value;
+}
+
 /** An explicit instant as epoch milliseconds, or null (never the wall clock silently). */
 function instantMs(value) {
   if (typeof value === "number") return Number.isFinite(value) && value > 0 ? value : null;
@@ -523,14 +528,6 @@ function rpcError(id, code, message, status = 200) {
   return jsonResponse({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, status);
 }
 
-function safeOriginOf(url) {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return null;
-  }
-}
-
 function configFor(options, context) {
   let base;
   try {
@@ -539,22 +536,28 @@ function configFor(options, context) {
     base = {};
   }
   if (!isPlainObject(base)) base = {};
-  const requestOrigin = context && context.request ? safeOriginOf(context.request.url) : null;
   const list =
     base.revocationList !== undefined
       ? base.revocationList
       : base.list !== undefined
         ? base.list
         : null;
+  const rootPublicKey = trimmedText(base.rootPublicKey);
+  const issuer = trimmedText(base.issuer);
+  const origin = trimmedText(base.origin);
+  const action = trimmedText(base.action);
+  const purpose = trimmedText(base.purpose);
   return {
-    rootPublicKey: base.rootPublicKey,
-    issuer: base.issuer,
+    rootPublicKey,
+    issuer,
     revocationList: list,
     lastSerial: base.lastSerial,
-    origin: boundedText(base.origin) ? base.origin : requestOrigin,
-    action: boundedText(base.action) ? base.action : MCP_ACTION,
-    purpose: boundedText(base.purpose) ? base.purpose : MCP_PURPOSE,
-    now: typeof base.now === "function" ? base.now() : base.now,
+    // The recipient origin is deployment configuration (`MCP_ORIGIN`) and is required
+    // fail-closed: it never falls back to the request origin (INV-19, `[P7]`, T-035 follow-up).
+    origin: boundedText(origin) ? origin : null,
+    action: boundedText(action) ? action : MCP_ACTION,
+    purpose: boundedText(purpose) ? purpose : MCP_PURPOSE,
+    now: typeof base.now === "function" ? base.now() : trimmedText(base.now),
     maxRecords: positiveInt(base.maxRecords, MAX_RECORDS),
   };
 }
