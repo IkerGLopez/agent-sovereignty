@@ -17,8 +17,12 @@
 // for T-015 (`core/receipts`), which is not imported. No network, no clock: `status` takes `now`
 // explicitly, `verifyChain` reads none. Every export is total and returns a frozen result: a
 // refusal object, never a throw.
-import { createHash, randomBytes } from "node:crypto";
-
+//
+// No Node-only API: the digests are computed by core/attenuation/digest.js and the Biscuit wasm
+// instance is not loaded here. The environment binds it — the Node entry
+// core/attenuation/biscuit.js on import, or `instantiateBiscuit(glue, bytes)` from
+// core/attenuation/biscuit-core.js in a browser or Worker — and every export that needs the
+// library checks the bound instance before it reads its input.
 import {
   CLOCK_SKEW_SECONDS,
   OPTIONAL_AUTHORIZATION_CLAIMS,
@@ -27,7 +31,8 @@ import {
   TOKEN_FORMAT,
   TRUST_MODEL_REASON_CODES,
 } from "../crypto/trust-model.js";
-import { biscuit } from "./biscuit.js";
+import { getBiscuit } from "./biscuit-core.js";
+import { fromBase64Url, sha256, toBase64Url, toHex, utf8Decode, utf8Encode } from "./digest.js";
 
 /**
  * Every reason code this module returns. `chain-invalid` is the trust model's own code
@@ -96,11 +101,11 @@ function compare(a, b) {
 }
 
 function sha256Hex(text) {
-  return createHash("sha256").update(text, "utf8").digest("hex");
+  return toHex(sha256(utf8Encode(text)));
 }
 
 function sha256Base64Url(text) {
-  return createHash("sha256").update(text, "utf8").digest("base64url");
+  return toBase64Url(sha256(utf8Encode(text)));
 }
 
 /** Chain link of hop blocks: sha256 over the concatenated block sources 0..i-1. */
@@ -229,7 +234,7 @@ function toPrivateKey(value) {
   }
   if (text === null || text.length === 0 || text.length > 512) return null;
   try {
-    return biscuit.PrivateKey.fromString(text);
+    return getBiscuit().PrivateKey.fromString(text);
   } catch {
     return null;
   }
@@ -247,7 +252,8 @@ function toPublicKey(value) {
   const hex = text.startsWith("ed25519/") ? text.slice("ed25519/".length) : text;
   if (!/^[0-9a-fA-F]{64}$/.test(hex)) return null;
   try {
-    return biscuit.PublicKey.fromString(hex, biscuit.SignatureAlgorithm.Ed25519);
+    const library = getBiscuit();
+    return library.PublicKey.fromString(hex, library.SignatureAlgorithm.Ed25519);
   } catch {
     return null;
   }
@@ -384,7 +390,7 @@ function inspect(authorization, rootKey) {
   if (publicKey === null) return REFUSED_MALFORMED;
   let token;
   try {
-    token = biscuit.Biscuit.fromBase64(authorization, publicKey);
+    token = getBiscuit().Biscuit.fromBase64(authorization, publicKey);
   } catch {
     return refuse(REASONS.CHAIN_INVALID);
   }
@@ -401,13 +407,8 @@ function decodeTokenString(authorization) {
   }
   const unpadded = authorization.replace(/={1,2}$/, "");
   if (unpadded.length === 0 || !/^[A-Za-z0-9_-]+$/.test(unpadded)) return null;
-  let raw;
-  try {
-    raw = Buffer.from(unpadded, "base64url");
-  } catch {
-    return null;
-  }
-  if (raw.length < 8 || raw.toString("base64url") !== unpadded) return null;
+  const raw = fromBase64Url(unpadded);
+  if (raw === null || raw.length < 8) return null;
   return raw;
 }
 
@@ -505,7 +506,7 @@ function readTokenCapabilityId(authorization) {
   for (const entry of blockFields) {
     if (entry.field === 1 && entry.wire === 2) {
       if (symbols.length >= MAX_SYMBOLS) return REFUSED_MALFORMED;
-      symbols.push(entry.bytes.toString("utf8"));
+      symbols.push(utf8Decode(entry.bytes));
     } else if (entry.field === 4 && entry.wire === 2) {
       factEntries.push(entry.bytes);
     }
@@ -530,7 +531,7 @@ function readTokenCapabilityId(authorization) {
       if (termFields === null) continue;
       const inline = termFields.find((entry) => entry.field === 2 && entry.wire === 2);
       if (inline !== undefined) {
-        terms.push(inline.bytes.toString("utf8"));
+        terms.push(utf8Decode(inline.bytes));
         continue;
       }
       const symbol = termFields.find((entry) => entry.field === 3 && entry.wire === 0);
@@ -552,6 +553,7 @@ function readTokenCapabilityId(authorization) {
  * @returns {string | {ok: false, reasonCode: string}} base64url token, or a frozen refusal
  */
 export function mintAuthorization(params) {
+  const library = getBiscuit();
   try {
     if (params === null || typeof params !== "object" || Array.isArray(params)) return REFUSED_MALFORMED;
     const {
@@ -589,7 +591,7 @@ export function mintAuthorization(params) {
 
     let capabilityIdValue;
     if (injectedId === undefined || injectedId === null) {
-      capabilityIdValue = randomBytes(16).toString("base64url");
+      capabilityIdValue = toBase64Url(globalThis.crypto.getRandomValues(new Uint8Array(16)));
     } else if (isSafeValue(injectedId, 128)) {
       capabilityIdValue = injectedId;
     } else {
@@ -603,7 +605,7 @@ export function mintAuthorization(params) {
       lines.push('grant("' + grant.origin + '", "' + grant.action + '", "' + grant.purpose + '");');
     }
 
-    const builder = new biscuit.BiscuitBuilder();
+    const builder = new library.BiscuitBuilder();
     builder.addCode(lines.join("\n"));
     return builder.build(privateKey).toBase64();
   } catch {
@@ -651,6 +653,7 @@ export function revocationDigest(capabilityIdValue) {
  * @returns {{ok: true, claims: object} | {ok: false, reasonCode: string}}
  */
 export function verifyChain(authorization, rootKey) {
+  getBiscuit();
   try {
     const inspected = inspect(authorization, rootKey);
     if (!inspected.ok) return refuse(inspected.reasonCode);
@@ -667,6 +670,7 @@ export function verifyChain(authorization, rootKey) {
  * @returns {{ok: true, permits: readonly string[]} | {ok: false, reasonCode: string}}
  */
 export function permittedSet(authorization, rootKey) {
+  getBiscuit();
   try {
     const inspected = inspect(authorization, rootKey);
     if (!inspected.ok) return refuse(inspected.reasonCode);
@@ -686,6 +690,7 @@ export function permittedSet(authorization, rootKey) {
  * @returns {{ok: true, authorization: string} | {ok: false, reasonCode: string, recordable: object}}
  */
 export function attenuate(authorization, narrowing, rootKey) {
+  const library = getBiscuit();
   try {
     const requested = parseNarrowing(narrowing);
     const inspected = inspect(authorization, rootKey);
@@ -717,7 +722,7 @@ export function attenuate(authorization, narrowing, rootKey) {
     }
     if (requested.exp !== null) lines.push('expires("' + requested.exp + '");');
 
-    const block = biscuit.Biscuit.block_builder();
+    const block = library.Biscuit.block_builder();
     block.addCode(lines.join("\n"));
     const next = inspected.token.appendBlock(block);
     return Object.freeze({ ok: true, authorization: next.toBase64() });

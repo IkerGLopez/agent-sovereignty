@@ -48,10 +48,10 @@
 // (constitution.md §2.II), and this adapter imports `core/` only.
 //
 // LIMITS (declared, not hidden):
-//   - `core/attenuation` is Node-only today (`node:crypto` and the `node:fs` wasm loader, see
-//     docs/evidence/T-013-attenuation.md), so this adapter is Node-runnable in this slice. The
-//     browser/Workers loader of `core/attenuation` is the debt recorded for T-032/T-033 and is
-//     not delivered here (docs/evidence/T-023-delegation-adapter.md).
+//   - `core/attenuation` has no Node-only API (docs/evidence/T-013-attenuation.md), so this
+//     adapter is web-loadable, but the consumer binds the process's single wasm instance first:
+//     in Node by importing `core/attenuation/biscuit.js`, in a browser or Worker with
+//     `instantiateBiscuit(glue, bytes)` from `core/attenuation/biscuit-core.js`.
 //   - The fixed P0 path is A→B→C with one attenuation hop (`FIXED_ATTENUATION_HOPS`); deeper
 //     chains are refused (`hop-limit-exceeded`, T-102).
 //   - The delegation authorization names origin, action and purpose only. It never carries a

@@ -37,14 +37,15 @@
 // key. The server-side `mintSessionCertificate` is what the T-035 Pages Function deploys.
 //
 // LIMITS (declared, not hidden): the token is built and verified with the one hand loader of
-// `@biscuit-auth/biscuit-wasm` 0.6.0 (`core/attenuation/biscuit.js`), which is Node-only today, so
-// this adapter is Node-runnable in this slice — the browser/Workers loader is the debt recorded
-// for T-032/T-033 (docs/evidence/T-013-attenuation.md, L4). A certificate covers one origin, one
+// `@biscuit-auth/biscuit-wasm` 0.6.0 (`core/attenuation/biscuit-core.js`), which has no Node-only
+// API: the process's single wasm instance is bound before this adapter is used — in Node by
+// importing `core/attenuation/biscuit.js`, in a browser or Worker by `instantiateBiscuit(glue,
+// bytes)`. A certificate covers one origin, one
 // action and at most CERTIFICATE_MAX_TTL_SECONDS; there is no refresh endpoint (re-issued on
 // reload, S-m).
 // ---------------------------------------------------------------------------------------------
 
-import { biscuit } from "../../core/attenuation/biscuit.js";
+import { getBiscuit } from "../../core/attenuation/biscuit-core.js";
 import { CLOCK_SKEW_SECONDS, KID_PATTERN } from "../../core/crypto/trust-model.js";
 import { KEY_LIFECYCLE_REASON_CODES, refuse } from "./reasons.js";
 
@@ -196,7 +197,7 @@ function toPrivateKey(value) {
   }
   if (text === null || text.length === 0 || text.length > 512) return null;
   try {
-    return biscuit.PrivateKey.fromString(text);
+    return getBiscuit().PrivateKey.fromString(text);
   } catch {
     return null;
   }
@@ -213,7 +214,8 @@ function toPublicKey(value) {
   const hex = text.startsWith("ed25519/") ? text.slice("ed25519/".length) : text;
   if (!/^[0-9a-fA-F]{64}$/.test(hex)) return null;
   try {
-    return biscuit.PublicKey.fromString(hex, biscuit.SignatureAlgorithm.Ed25519);
+    const library = getBiscuit();
+    return library.PublicKey.fromString(hex, library.SignatureAlgorithm.Ed25519);
   } catch {
     return null;
   }
@@ -258,6 +260,7 @@ function parseFacts(source) {
  * @param {{rootKey: unknown}} options
  */
 export function readCertificateFacts(token, options = {}) {
+  const biscuit = getBiscuit();
   try {
     if (typeof token !== "string" || token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
       return refuse("read-certificate", REASONS.MALFORMED_INPUT);
@@ -304,6 +307,7 @@ export function readCertificateFacts(token, options = {}) {
  *   sessionKey, purpose, confersPermission: false}` or a refusal
  */
 export function mintSessionCertificate(params) {
+  const biscuit = getBiscuit();
   try {
     if (!isPlainObject(params)) return refuse("mint-certificate", REASONS.MALFORMED_INPUT);
     const { rootKey, kid, issuer, sessionPublicKey, origin, action, issuedAt, exp, id } = params;
@@ -387,6 +391,7 @@ function keyWindowRefusal(entry, nowMs) {
  *   action: string, now: string | number}} params
  */
 export async function verifySessionCertificate(certificate, params) {
+  const biscuit = getBiscuit();
   try {
     if (!isPlainObject(params)) return refuse("verify-certificate", REASONS.MALFORMED_INPUT);
     const { pinnedKeys, sessionPublicKey, origin, action, now } = params;

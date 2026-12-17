@@ -38,9 +38,10 @@
 // (`constitution.md §2.II`).
 //
 // LIMITS (declared, not hidden):
-//   - `core/attenuation/biscuit.js` is Node-only today (docs/evidence/T-013-attenuation.md), so
-//     certificate minting and verification are Node-runnable in this slice; the browser/Workers
-//     loader is the debt recorded for T-032/T-033 (L4).
+//   - `core/attenuation` has no Node-only API (docs/evidence/T-013-attenuation.md), so
+//     certificate minting and verification are web-loadable, but the consumer binds the process's
+//     single wasm instance first: in Node by importing `core/attenuation/biscuit.js`, in a browser
+//     or Worker with `instantiateBiscuit(glue, bytes)` from `core/attenuation/biscuit-core.js`.
 //   - The certificate endpoint here is the scripted stand-in of T-028's harness; the deployed
 //     Pages Function and the secret-store binding are T-035. The client accepts an injected
 //     `fetchImpl`; wired to the browser `window.fetch`, the request is a network request like any

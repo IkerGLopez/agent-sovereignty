@@ -50,8 +50,10 @@ as a grant — is refused (`certificate-response-invalid`).
 
 ## Declared limits
 
-- `core/attenuation/biscuit.js` is Node-only today, so certificate minting and verification are
-  Node-runnable in this slice; the browser/Workers loader is the debt recorded for T-032/T-033.
+- Certificate minting and verification are web-loadable (`core/attenuation/biscuit-core.js` has
+  no Node-only API), but the consumer binds the process's single wasm instance first: import
+  `core/attenuation/biscuit.js` in Node, or `await instantiateBiscuit(glue, bytes)` in a browser or
+  Worker.
 - The deployed endpoint, its Pages Function and the publisher root key in the platform secret
   store are T-035; the scripted endpoint in this task's harness is the stand-in.
 - The storage guard wraps the objects it is handed; a storage API outside them is not
