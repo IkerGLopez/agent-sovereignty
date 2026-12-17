@@ -231,6 +231,23 @@ label.
 | `[L22]` | Inference proxy cost claim (`[P2]`, `NFR-11`, `NFR-13`; not a `[G#]`) | Abuse control of the publisher-funded proxy is application-level, not a hard platform limiter. On the Cloudflare Free plan, WAF rate limiting is one rule with a 10-second window, its counter lags a few seconds and is per data centre; Durable Objects and a strict cross-location limiter need a Worker and/or the paid plan (and a Durable Object cannot be created inside a Pages project, `[O12]`). Turnstile has a free plan but is not integrated in P0 (S-w). What actually bounds the spend is the atomic global daily counter checked before every provider call, the hard caps of `NFR-11` and the provider-side prepaid budget as the last backstop. The residual is the seconds of counter lag inside a single day, not an uncapped loop — that residual is this limit. The D1 binding behind that counter is scoped by `[D7]` to consumption control, budget enforcement and abuse prevention: it holds the counters and the budget reservation ledger only — never personal data, authorizations, credentials or conversations — and may not be extended to any other functionality without the owner's explicit approval — and its Free-tier limit of 100,000 row writes/day (`[O12]`) is part of this limit |
 | `[L23]` | G3 and the deployment / availability claims (`SUB-QUOTA-01`) | Cloudflare Free-plan quota is a stated limit, not an assumption of infallibility (`[O11]`): Pages Functions count against the Workers quota — Free: 100,000 requests/day, 10 ms CPU per invocation, 50 subrequests per invocation — and guardrail limits apply. A launch-day traffic spike, or an invocation whose signature verification or certificate issuance exceeds the 10 ms CPU budget, would fail closed at the platform edge. No measurement of the CPU cost of Ed25519 verification or of certificate issuance inside a Pages Function exists yet; `SUB-QUOTA-01` reports the counts and the CPU limit is named as a risk (R21), not as solved |
 
+### Declared limits recorded in evidence, not numbered in plan.md §6.6.3
+
+These limits are implemented and observed in the evidence records; plan.md §6.6.3 has no `[L#]` for
+them, so no `[L#]` is invented. They are stated in the evidence's own wording, with the evidence
+record named beside each one.
+
+- **State snapshot (MED-07, `docs/evidence/T-027-concurrency.md`).** The snapshot is **per install**
+  (one `Engine` instance and its fetch wrapper); two installs do not share state. The revocation list
+  is bounded to 512 entries and matches exactly (no patterns, no prefixes) on the five request fields
+  (`intentId`, `destinationOrigin`, `operation`, `action`, `purpose`) — never a payload value. The
+  storage guard of `adapters/enforcement/channels.js` keeps its own install-time policy snapshot;
+  MED-07 is asserted on the mediation surfaces (`open`, `engine.resolveRemote`, `globalThis.fetch`,
+  redirect hops).
+- **Key custody storage guard (`docs/evidence/T-028-key-lifecycle.md`, `adapters/key-lifecycle/README.md`).**
+  The storage guard wraps the objects it is handed (`[L5]`/`[L19]`); a storage API outside them is not
+  intercepted, though the custody rule still keeps the key a non-extractable `CryptoKey`.
+
 ## 9. Evidence discipline
 
 - Evidence for a claim is a reproducible command plus its observed output, stating what was
