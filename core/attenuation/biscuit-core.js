@@ -17,11 +17,13 @@
 //              const biscuit = await instantiateBiscuit(glue, wasmModule);
 //
 // One instance per process: a second instance sharing the same glue module would make
-// wasm-bindgen pointers point into the wrong memory, so `instantiateBiscuit` binds the process
-// once and refuses a second attempt, and every consumer reads the bound glue through
-// `getBiscuit()`.
+// wasm-bindgen pointers point into the wrong memory, so `instantiateBiscuit` claims the
+// process's single instance before its first await, refuses a second attempt (sequential or
+// concurrent), releases the claim if instantiation throws, and every consumer reads the bound
+// glue through `getBiscuit()`.
 
-const boundGlues = new WeakSet();
+const BINDING = Symbol("core/attenuation wasm binding in progress");
+/** null (unbound) | BINDING (instantiation in flight) | the glue namespace (bound and ready). */
 let bound = null;
 
 /** Import object named by the wasm's own import section (not hardcoded to a snippet hash). */
@@ -50,22 +52,27 @@ export async function instantiateBiscuit(glue, wasm) {
   if (glue === null || (typeof glue !== "object" && typeof glue !== "function")) {
     throw new Error("core/attenuation: instantiateBiscuit needs the package glue module namespace");
   }
-  if (bound !== null || boundGlues.has(glue)) {
+  if (bound !== null) {
     throw new Error("core/attenuation: the Biscuit wasm glue is already bound to an instance; one instance per process");
   }
-  const compiled = wasm instanceof WebAssembly.Module ? wasm : new WebAssembly.Module(wasm);
-  const instantiated = await WebAssembly.instantiate(compiled, buildImports(compiled, glue));
-  const instance = instantiated instanceof WebAssembly.Instance ? instantiated : instantiated.instance;
-  glue.__wbg_set_wasm(instance.exports);
-  if (typeof instance.exports.__wbindgen_start === "function") instance.exports.__wbindgen_start();
-  boundGlues.add(glue);
+  bound = BINDING; // claimed synchronously: a concurrent call is refused, never raced
+  try {
+    const compiled = wasm instanceof WebAssembly.Module ? wasm : new WebAssembly.Module(wasm);
+    const instantiated = await WebAssembly.instantiate(compiled, buildImports(compiled, glue));
+    const instance = instantiated instanceof WebAssembly.Instance ? instantiated : instantiated.instance;
+    glue.__wbg_set_wasm(instance.exports);
+    if (typeof instance.exports.__wbindgen_start === "function") instance.exports.__wbindgen_start();
+  } catch (error) {
+    bound = null; // a failed bind leaves the process unbound
+    throw error;
+  }
   bound = glue;
   return glue;
 }
 
 /** The glue namespace bound to the process's single instance, or a loud wiring error. */
 export function getBiscuit() {
-  if (bound === null) {
+  if (bound === null || bound === BINDING) {
     throw new Error(
       "core/attenuation: no Biscuit wasm instance is bound in this module graph; in Node import core/attenuation/biscuit.js, in a browser or a Worker await instantiateBiscuit(glue, bytes) before using it",
     );

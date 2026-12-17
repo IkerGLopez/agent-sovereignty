@@ -70,7 +70,15 @@ test("S1: the wasm loads from caller-supplied bytes and the operator works on it
   // What a browser or a Worker has after fetch(...).arrayBuffer(): an ArrayBuffer, not a Buffer.
   const arrayBuffer = wasmBytes.buffer.slice(wasmBytes.byteOffset, wasmBytes.byteOffset + wasmBytes.byteLength);
   const { instantiateBiscuit } = await import("../../core/attenuation/biscuit-core.js");
-  const bound = await instantiateBiscuit(glue, arrayBuffer);
+  // Two concurrent callers must not both bind: the single instance is claimed before the first await.
+  const raced = await Promise.allSettled([
+    instantiateBiscuit(glue, arrayBuffer),
+    instantiateBiscuit(glue, arrayBuffer),
+  ]);
+  assert.equal(raced.filter((outcome) => outcome.status === "fulfilled").length, 1);
+  const refused = raced.find((outcome) => outcome.status === "rejected");
+  assert.match(String(refused && refused.reason), /one instance per process/);
+  const bound = raced.find((outcome) => outcome.status === "fulfilled").value;
   assert.equal(bound, glue);
 
   const { mintAuthorization, verifyChain } = await import("../../core/attenuation/index.js");
