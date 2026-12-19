@@ -428,3 +428,32 @@ Environment notes (not code changes):
 - **Page-edge rollout**: a Pages deployment rolls out across edge isolates over a few seconds;
   the live probe confirms a state change on consecutive requests instead of a single one.
 - **Committed locally as `2c71fc9`; no push.**
+
+## Follow-up 2026-12-19 — independent verify of the closed S6 evidence and the session tool-call counter
+
+An independent `gentle-ai-verify` of S6 against this evidence returned: IT-PROXY-02, UT-BUDGET-01
+and IT-BUDGET-02 MET offline (270/270 unit+integration+property, `scripts/conformance.mjs` 42/42);
+UT-PROXY-01 partially met — the 6-tool-call cap was enforced only on the current request body
+(`countToolCalls(body.messages)`), while the runtime does not carry tool messages between
+top-level turns (`scenario/origin-a/runtime/engine.js:609-614`), so seven one-tool-call turns in
+one session were all admitted with seven provider calls. Live re-observation stayed unverified; the
+recorded live Resolution (OK: 14/14) is consistent with the code.
+
+Fix: `budget_ledger` gains a `tool_calls` counter column (`INFERENCE_D1_SCHEMA`); the ONE atomic
+`RESERVE_SQL` gate now also requires
+`(SELECT COALESCE(SUM(tool_calls), 0) FROM budget_ledger WHERE session_hash = ?5) + ?13 <= ?14`, so
+the seventh tool call of a session is refused before any provider call, and `DIAGNOSE_SQL` names
+`tool-call-cap-exceeded` for it. `INFERENCE_D1_MIGRATIONS` carries the one
+`ALTER TABLE budget_ledger ADD COLUMN tool_calls INTEGER NOT NULL DEFAULT 0` statement for an
+existing database. Durable regression test: `tests/unit/t-036-tool-call-session-cap.test.mjs`
+(RED on the pre-fix proxy, GREEN after: 7 one-tool turns → 6 admitted, 7th refused 400
+`tool-call-cap-exceeded`, 6 provider calls).
+
+Advisories left as declared: a fallback-model attempt still consumes a second ledger row and
+per-IP count for one request (and now a second `tool_calls` row), so the session counters advance
+conservatively; `scripts/t-036-live-probe.mjs:488,514` `noProviderCallObserved` is never populated.
+
+Pending (owner go-ahead): apply `INFERENCE_D1_MIGRATIONS[0]` to the live D1
+`6908e810-0484-4021-a5fb-f005695700cc`, redeploy origin B, and re-run the live probe. The new code
+requires the column: against a table without `tool_calls` the gate fails closed
+`budget-unavailable` for every request, so migration and deploy go together.
