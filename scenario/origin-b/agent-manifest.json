@@ -16,9 +16,12 @@
     }
   ],
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "https://agent-sovereignty-origin-b.pages.dev/api/inference",
     "mock": false,
-    "byok_router": "https://api.otari.ai/api/v1"
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "model": "claude-haiku-5-5",
+    "fallback_model": "gpt-6-luna"
   },
   "allowed_peers": [
     "http://localhost:8083"
@@ -32,8 +35,9 @@
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "relocation_service",
     "front_man": "relocation_front",
-    "available": false,
-    "reason": "This is a static bundle; a public MCP facade requires an application host."
+    "available": true,
+    "endpoint": "/api/mcp",
+    "tool": "book_relocation_visit"
   },
   "theme": {
     "primary": "#7c3aed"
@@ -62,7 +66,7 @@
     "browser_mock": false,
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
-    "public_mcp_facade": false
+    "public_mcp_facade": true
   },
   "sovereign_policy": {
     "version": 1,
@@ -117,6 +121,13 @@
           "operation": "book"
         },
         "decision": "require_consent"
+      },
+      {
+        "match": {
+          "operation": "infer",
+          "labels": []
+        },
+        "decision": "allow"
       }
     ]
   }

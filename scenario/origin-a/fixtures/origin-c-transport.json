@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "network": "transport_company",
+  "origin": "http://localhost:8083",
+  "role": "transport_company",
+  "note": "Origin C: the leaf transport peer. It publishes transport services and quotes and calls no further peer.",
+  "fields": [
+    { "id": "transport_id", "label": ["public"], "value": "trn-0001", "synthetic": true },
+    { "id": "transport_name", "label": ["public"], "value": "Testville Van Move", "synthetic": true },
+    { "id": "quote_id", "label": ["public"], "value": "quote-trns-0001", "synthetic": true },
+    { "id": "quote_eur", "label": ["public"], "value": 320, "synthetic": true },
+    { "id": "vehicle_type", "label": ["public"], "value": "van", "synthetic": true },
+    { "id": "quote_valid_days", "label": ["public"], "value": 7, "synthetic": true },
+    { "id": "availability_note", "label": ["internal"], "value": "two crews available in Testville", "synthetic": true }
+  ]
+}

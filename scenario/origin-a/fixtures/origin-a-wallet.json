@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "network": "sovereign_wallet",
+  "origin": "http://localhost:8181",
+  "role": "personal_data_wallet",
+  "note": "Origin A: the person's own wallet fields. Labels are declared per field; every value is synthetic.",
+  "fields": [
+    { "id": "full_name", "label": ["pii"], "value": "Synth Person 0001", "synthetic": true },
+    { "id": "date_of_birth", "label": ["pii"], "value": "1990-01-01", "synthetic": true },
+    { "id": "email", "label": ["pii"], "value": "synth.person.0001@example.invalid", "synthetic": true },
+    { "id": "phone", "label": ["pii"], "value": "+1-555-0100", "synthetic": true },
+    {
+      "id": "current_address",
+      "label": ["pii"],
+      "value": "0000 Example Test Street, Testville, TS 00000",
+      "synthetic": true
+    },
+    {
+      "id": "destination_address",
+      "label": ["pii"],
+      "value": "0001 Example Test Avenue, Testville, TS 00001",
+      "synthetic": true
+    },
+    { "id": "identity_document_id", "label": ["pii"], "value": "SYNTH-ID-0000-0001", "synthetic": true },
+    { "id": "household_income", "label": ["pii"], "value": 42000, "synthetic": true },
+    { "id": "move_date", "label": ["internal"], "value": "2027-03-15", "synthetic": true },
+    { "id": "household_size", "label": ["internal"], "value": 2, "synthetic": true },
+    { "id": "service_tier", "label": ["public"], "value": "standard", "synthetic": true },
+    { "id": "destination_city", "label": ["public"], "value": "Testville", "synthetic": true }
+  ]
+}

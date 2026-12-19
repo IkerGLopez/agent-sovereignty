@@ -16,24 +16,15 @@
 // followed by `__wbg_set_wasm(wasm); wasm.__wbindgen_start()`. Under wrangler's Pages Functions
 // bundler a .wasm import is a WebAssembly.Module, not instance exports, so that entry throws
 // "wasm2.__wbindgen_start is not a function" at worker start. The spike instantiates the same
-// published .wasm with the same published glue module by hand instead.
+// published .wasm with the same published glue module by hand instead — through the shared
+// worker loader `functions/_lib/biscuit.js`, which owns the worker's single wasm instance.
+// A route module must never instantiate the wasm itself: the published glue is a module-level
+// singleton, and a second instance in the same worker module graph corrupts the first (T-035).
 
-import wasmModule from "../../node_modules/@biscuit-auth/biscuit-wasm/module/biscuit_bg.wasm";
-import * as biscuitGlue from "../../node_modules/@biscuit-auth/biscuit-wasm/module/biscuit_bg.js";
+import { ensureBiscuit } from "../_lib/biscuit.js";
 
-// The wasm imports these two modules by name (read from its import section).
-const imports = {
-  "./biscuit_bg.js": biscuitGlue,
-  "./snippets/biscuit-auth-314ca57174ae0e6d/inline0.js": { performance_now: () => performance.now() },
-};
-// Workers' WebAssembly.instantiate(Module, imports) resolves to the Instance itself while the
-// standard bundler path resolves to { module, instance }; accept both.
-const instantiated = await WebAssembly.instantiate(wasmModule, imports);
-const instance = instantiated.instance || instantiated;
-biscuitGlue.__wbg_set_wasm(instance.exports);
-if (typeof instance.exports.__wbindgen_start === "function") instance.exports.__wbindgen_start();
-
-const { AuthorizerBuilder, Biscuit, PublicKey, SignatureAlgorithm } = biscuitGlue;
+const biscuit = await ensureBiscuit();
+const { AuthorizerBuilder, Biscuit, PublicKey, SignatureAlgorithm } = biscuit;
 const OPERATIONS = new Set(["read", "write"]);
 
 function json(body, status) {

@@ -16,9 +16,12 @@
     }
   ],
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "https://agent-sovereignty-origin-b.pages.dev/api/inference",
     "mock": false,
-    "byok_router": "https://api.otari.ai/api/v1"
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "model": "claude-haiku-5-5",
+    "fallback_model": "gpt-6-luna"
   },
   "allowed_peers": [
     "http://localhost:8082",
@@ -125,6 +128,13 @@
           "operation": "write"
         },
         "decision": "require_consent"
+      },
+      {
+        "match": {
+          "operation": "infer",
+          "labels": []
+        },
+        "decision": "allow"
       }
     ]
   }

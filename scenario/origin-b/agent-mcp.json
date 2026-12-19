@@ -2,6 +2,7 @@
   "protocol": "nsdeploy-agent-mcp/v1",
   "network": "relocation_service",
   "front_man": "relocation_front",
-  "available": false,
-  "reason": "This is a static bundle; a public MCP facade requires an application host."
+  "available": true,
+  "endpoint": "/api/mcp",
+  "tool": "book_relocation_visit"
 }
