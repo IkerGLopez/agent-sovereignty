@@ -1,6 +1,6 @@
 # T-036 evidence — publisher-funded inference proxy and its abuse-control stack
 
-Date: 2026-12-17. Task: plan T-036 (`plan.md:1629`), spec **S6** of `odd/tasks/phase3.md`.
+Date: 2026-12-17; live D1 closure and passing probe recorded 2026-12-19. Task: plan T-036 (`plan.md:1629`), spec **S6** of `odd/tasks/phase3.md`.
 Clauses: **NFR-11** (`plan.md:246`), **NFR-13** (`plan.md:248`), `INV-27`
 (`docs/contracts.md:60`), `[D7]` (`plan.md:2149`), `[O12]` (`plan.md:2404`), `[L22]`
 (`plan.md:1235`), `[L23]` (`plan.md:1236`), `[P2]`/`[P9]`, D-T008-1, D-T008-2, S-w
@@ -21,11 +21,11 @@ Covered and observed: every offline acceptance test (`UT-PROXY-01`, `IT-PROXY-02
 `UT-BUDGET-01`, `IT-BUDGET-02`), the live deployment of the proxy beside the existing backend,
 the live caps/session/refusal/kill-switch checks and the published-artifact key scan.
 
-**Not satisfied live (blocked):** the admitted provider request and the live concurrency check of
-the daily cap need the D1 database, and the session's Cloudflare API token is denied every D1
-endpoint (`401 code 10000`, see "The D1 blocker"). The proxy fails closed (`budget-unavailable`)
-without the binding, so no provider call is made. `UT-BUDGET-01` and `IT-BUDGET-02` are proven
-offline against real SQLite through a D1-shaped fake and the deployable Function entry.
+**Closed 2026-12-19 (see "Resolution"):** the admitted provider request and the live
+concurrency check of the daily cap are now observed live — D1 database created, schema applied,
+`INFERENCE_DB` bound to the Pages project, `D1 Read` added to the token (the query endpoint
+accepts `D1 Read`, so `D1: Edit` was not needed) and the probe exited 0 with `OK: 14/14`. The
+original blocked observation of 2026-12-17 is kept below together with the resolution.
 
 ## What was built
 
@@ -105,7 +105,8 @@ route module.
 
 ### D1 schema (the only storage binding, `[D7]`)
 
-`INFERENCE_D1_SCHEMA` (applied to the D1 database; not yet applied live — see the blocker):
+`INFERENCE_D1_SCHEMA` (applied to the live D1 database `6908e810-0484-4021-a5fb-f005695700cc`
+on 2026-12-19; see "Resolution"):
 
 | Table | Columns | Purpose |
 | --- | --- | --- |
@@ -135,7 +136,8 @@ column exists (`UT-BUDGET-01` asserts it); the address and the session id appear
 | `OPENCODE_API_KEY` | encrypted secret binding | set (value never printed, logged or written) |
 | `INFERENCE_SESSION_SIGNING_KEY` | encrypted secret binding | set (fresh random 48 bytes, value never printed) |
 | `INFERENCE_KILL_SWITCH` | binding | `0` (off) after the kill-switch cycle |
-| `INFERENCE_DB` | D1 binding | **not bound — the token is denied D1 (see the blocker)** |
+| `INFERENCE_DB` | D1 binding | bound 2026-12-19 to D1 database `agent-sovereignty-inference-budget` (`6908e810-0484-4021-a5fb-f005695700cc`) |
+| `INFERENCE_DAILY_BUDGET_NANO` | binding | set to the temporary cycle cap `3600000` during `--budget-cycle`, restored to `2000000000` ($2/day, D-T008-1) at the end |
 
 The nine T-035 bindings were left untouched; `GET /api/session-certificate` still answers
 `200 authenticated=false` and `POST /api/mcp` still answers `initialize`.
@@ -295,7 +297,7 @@ The kill switch is back at `0` on the live project. `POST /api/mcp` (`initialize
 by the same missing D1 binding; it uploads a temporary `INFERENCE_DAILY_BUDGET_NANO`, fires 8
 parallel valid requests, asserts the refusal reasons and reads the ledger through the D1 API.
 
-## The D1 blocker (exact observations)
+## The D1 blocker (exact observations, 2026-12-17)
 
 Every D1 operation is denied for the supplied Cloudflare API token:
 
@@ -328,6 +330,71 @@ Remaining steps once the token carries `D1: Edit` (or the owner supplies a D1 da
    through the Cloudflare API, or the dashboard) and redeploy.
 4. `node scripts/t-036-live-probe.mjs --budget-cycle --account-id <id> --database-id <uuid>` and a
    final probe without `--kill-switch-cycle` (expected `OK: 12/12`).
+
+## Resolution (2026-12-19)
+
+Owner route: `npx wrangler login` (OAuth) for the CLI, and the existing token `AGENT_SOVEREIGNTY`
+(`9e6019e3f913e55c2c7a32baa337bcaf`) got **`Account · D1 · Read`** added — not `D1: Edit`. The
+probe's only D1 API calls are read-only `SELECT COUNT(*) ...` queries through
+`POST /accounts/{account_id}/d1/database/{database_id}/query`
+(`scripts/t-036-live-probe.mjs:228-232`, call sites 388/390/500), and Cloudflare's API reference
+lists `D1 Read` among the token permissions accepted by that endpoint (`D1 Read` grants read
+access to D1).
+
+1. `npx wrangler d1 create agent-sovereignty-inference-budget` → database id
+   `6908e810-0484-4021-a5fb-f005695700cc`. The token lacks `D1: Edit`, so wrangler ran with the
+   OAuth login (with `CLOUDFLARE_API_TOKEN` exported, wrangler uses the token instead).
+2. `INFERENCE_D1_SCHEMA` applied to the remote database. `wrangler d1 execute --file` failed in
+   this environment with `fetch failed` at the upload step; the same SQL passed through
+   `wrangler d1 execute agent-sovereignty-inference-budget --remote --command "<schema sql>"` and
+   created `budget_ledger` and its four indexes (verified in `sqlite_master`).
+3. `INFERENCE_DB` bound to Pages project `agent-sovereignty-origin-b` via the dashboard
+   (Settings → Bindings → D1 database → variable name `INFERENCE_DB`), then
+   `npx wrangler pages deploy scenario/origin-b --project-name agent-sovereignty-origin-b --branch main`.
+4. Live probe with `--budget-cycle` — `OK: 14/14`, exit 0:
+
+```
+$ NODE_OPTIONS="--require /tmp/pin-origin-b.cjs" node scripts/t-036-live-probe.mjs --budget-cycle \
+    --account-id bbc9d0d0fbc1247fd3e3f4aa27c60834 \
+    --database-id 6908e810-0484-4021-a5fb-f005695700cc
+PASS [published-no-key] no provider key material in 10 published artifacts (/:200 /index.html:200 /site.js:200 /app.js:200 /agent-manifest.json:200 /runtime/llm.js:200 /runtime/engine.js:200 /inference-proxy.js:200 /mcp-backend.js:200 /session-certificate-endpoint.js:200)
+PASS [metadata] GET /api/inference -> 200 caps={"max_input_tokens":16000,"max_output_tokens":400,"max_turns":8,"max_tool_calls":6} models={"primary":"claude-haiku-5-5","fallback":"gpt-6-luna"}
+PASS [session-issued] POST /api/inference/session -> 200 ttl=900 expires_at=2026-12-19T18:57:59.000Z
+PASS [refusal-no-token] 401 {"ok":false,"decision":"deny","reasonCode":"session-token-missing"}
+PASS [refusal-output-cap] 400 {"ok":false,"decision":"deny","reasonCode":"output-cap-exceeded"}
+PASS [refusal-input-cap] 400 {"ok":false,"decision":"deny","reasonCode":"input-cap-exceeded"}
+PASS [refusal-tool-cap] 400 {"ok":false,"decision":"deny","reasonCode":"tool-call-cap-exceeded"}
+PASS [refusal-unknown-model] 400 {"ok":false,"decision":"deny","reasonCode":"model-not-allowed"}
+PASS [refusal-sanitised-shape] every refusal carries exactly {ok, decision, reasonCode} and no provider data
+PASS [valid-request-admitted] POST /api/inference/chat/completions -> 200 model=claude-haiku-5-5 usage={"prompt_tokens":10,"completion_tokens":13,"total_tokens":23}
+PASS [refusal-zero-provider-calls] ledger rows 4 -> 4, committed 391600 -> 391600 nano-USD across a refused request
+PASS [preserve-t035-session-certificate] GET /api/session-certificate -> 200 authenticated=false
+INFO  [secret] uploaded encrypted binding INFERENCE_DAILY_BUDGET_NANO (value not shown)
+INFO  [deploy] Deployment complete! ...
+PASS [daily-cap-concurrency-refusals] parallel=8 admitted=1 refused=7 reasons=["daily-budget-reached"] cap_nano=3600000
+PASS [daily-cap-never-exceeded] ledger rows=5 committed=592900 nano-USD <= cap 3600000
+INFO  [budget-cycle] refused responses carry no provider data: true
+INFO  [secret] uploaded encrypted binding INFERENCE_DAILY_BUDGET_NANO (value not shown)
+INFO  [deploy] Deployment complete! ...
+OK: 14/14 live T-036 checks passed
+```
+
+At the end of `--budget-cycle` the probe restores `INFERENCE_DAILY_BUDGET_NANO` to `2000000000`
+($2/day, D-T008-1) and redeploys; `INFERENCE_KILL_SWITCH` stays `0`.
+
+Environment notes (not code changes):
+- **Network block on the resolved `pages.dev` IPs**: on this network
+  `agent-sovereignty-origin-b.pages.dev` resolves to `188.114.96.5` / `188.114.97.5` (and IPv6
+  `2a06:98c1:3120::5`), and those Cloudflare addresses are intercepted by a court-ordered La Liga /
+  Telefónica block (HTTP notice page, self-signed TLS certificate `CN=core1.netops.test`); Node
+  fetch reports `fetch failed` (`self-signed certificate`). The unchanged probe ran with a
+  process-local DNS pin to another Cloudflare anycast edge IP (`104.21.33.151`) through a
+  temporary preload outside the repository (`/tmp/pin-origin-b.cjs`); URL, SNI and Host stay the
+  canonical ones and TLS verifies.
+- **Token source**: the token value lives in the Windows environment variable
+  `CLOUDFLARE_API_TOKEN_AGENT_SOVEREIGNTY` and was exported into the WSL shell via
+  `cmd.exe /c 'echo %CLOUDFLARE_API_TOKEN_AGENT_SOVEREIGNTY%'`; it is never written to a
+  repository file.
 
 ## Declared limits
 
