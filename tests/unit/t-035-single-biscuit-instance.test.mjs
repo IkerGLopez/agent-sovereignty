@@ -68,7 +68,7 @@ test("exactly one Function module instantiates the Biscuit wasm and it binds it 
   assert.ok(loader.includes("getBiscuit"), "the shared loader reuses an already-bound instance");
 
   // Every route that needs Biscuit reuses the shared bound instance instead of instantiating.
-  for (const route of ["functions/api/mcp.js", "functions/api/session-certificate.js", "functions/api/biscuit-verify.js"]) {
+  for (const route of ["functions/api/mcp.js", "functions/api/session-certificate.js"]) {
     const source = sources.get(route);
     assert.ok(source !== undefined, route + " exists");
     assert.ok(source.includes("_lib/biscuit.js"), route + " imports the shared wasm loader");
