@@ -4,7 +4,7 @@
 //
 // The published package entry does not load under the Pages Functions bundler, so the Function
 // instantiates the published `.wasm` with the published glue module by hand (the same loader as
-// functions/api/biscuit-verify.js). The glue module (`biscuit_bg.js`) is a module-level
+// the T-009 spike Function, since removed). The glue module (`biscuit_bg.js`) is a module-level
 // singleton: `__wbg_set_wasm(exports)` binds ONE wasm instance to that module's heap and memory
 // caches, and a Pages worker bundles every route module of `functions/**` into one module graph.
 // A second instantiation anywhere in that graph therefore corrupts the first (observed live: a

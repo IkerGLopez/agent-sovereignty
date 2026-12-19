@@ -126,9 +126,9 @@ const REASONS = INFERENCE_REASON_CODES;
 /**
  * The minimal D1 schema (`[D7]`): counters and the budget reservation ledger ONLY.
  * `budget_ledger` rows are the counters: SUM(amount_nano) per day/week/project is the committed
- * budget, the per-IP row count is the per-IP application counter and the per-session row count is
- * the session turn counter. No personal data, authorization, credential or conversation column
- * exists.
+ * budget, the per-IP row count is the per-IP application counter, the per-session row count is the
+ * session turn counter and SUM(tool_calls) per session is the session tool-call counter. No
+ * personal data, authorization, credential or conversation column exists.
  */
 export const INFERENCE_D1_SCHEMA = Object.freeze([
   `CREATE TABLE IF NOT EXISTS budget_ledger (
@@ -137,6 +137,7 @@ export const INFERENCE_D1_SCHEMA = Object.freeze([
   week TEXT NOT NULL,
   ip_hash TEXT NOT NULL,
   session_hash TEXT NOT NULL,
+  tool_calls INTEGER NOT NULL DEFAULT 0,
   reserved_nano INTEGER NOT NULL,
   amount_nano INTEGER NOT NULL,
   state TEXT NOT NULL,
@@ -150,18 +151,29 @@ export const INFERENCE_D1_SCHEMA = Object.freeze([
 ]);
 
 /**
+ * Migration for a `budget_ledger` table created before the session tool-call counter existed
+ * (`INFERENCE_D1_SCHEMA` only creates a missing table). Apply once to an existing database:
+ * `wrangler d1 execute <database> --remote --command "ALTER TABLE budget_ledger ADD COLUMN tool_calls INTEGER NOT NULL DEFAULT 0"`.
+ * The column is a counter only (`[D7]`); existing rows start at zero.
+ */
+export const INFERENCE_D1_MIGRATIONS = Object.freeze([
+  "ALTER TABLE budget_ledger ADD COLUMN tool_calls INTEGER NOT NULL DEFAULT 0",
+]);
+
+/**
  * The ONE atomic budget-gate statement: the check and the worst-case reservation are a single
  * conditional INSERT ... SELECT ... WHERE on the D1 binding. It runs before the provider call;
  * `meta.changes === 1` means the reservation exists, `0` means the request would breach a cap.
  */
 export const RESERVE_SQL = `INSERT INTO budget_ledger
-  (reservation_id, day, week, ip_hash, session_hash, reserved_nano, amount_nano, state, created_at, updated_at)
-SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, 'reserved', ?7, ?7
+  (reservation_id, day, week, ip_hash, session_hash, reserved_nano, amount_nano, state, created_at, updated_at, tool_calls)
+SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6, 'reserved', ?7, ?7, ?13
 WHERE (SELECT COALESCE(SUM(amount_nano), 0) FROM budget_ledger WHERE day = ?2) + ?6 <= ?8
   AND (SELECT COALESCE(SUM(amount_nano), 0) FROM budget_ledger WHERE week = ?3) + ?6 <= ?9
   AND (SELECT COALESCE(SUM(amount_nano), 0) FROM budget_ledger) + ?6 <= ?10
   AND (SELECT COUNT(*) FROM budget_ledger WHERE ip_hash = ?4 AND day = ?2) < ?11
-  AND (SELECT COUNT(*) FROM budget_ledger WHERE session_hash = ?5) < ?12`;
+  AND (SELECT COUNT(*) FROM budget_ledger WHERE session_hash = ?5) < ?12
+  AND (SELECT COALESCE(SUM(tool_calls), 0) FROM budget_ledger WHERE session_hash = ?5) + ?13 <= ?14`;
 
 /** Read-only diagnostic run AFTER a refusal was already decided, to choose the reason code. */
 export const DIAGNOSE_SQL = `SELECT
@@ -169,7 +181,8 @@ export const DIAGNOSE_SQL = `SELECT
   (SELECT COALESCE(SUM(amount_nano), 0) FROM budget_ledger WHERE week = ?2) AS week_used,
   (SELECT COALESCE(SUM(amount_nano), 0) FROM budget_ledger) AS project_used,
   (SELECT COUNT(*) FROM budget_ledger WHERE ip_hash = ?3 AND day = ?1) AS ip_count,
-  (SELECT COUNT(*) FROM budget_ledger WHERE session_hash = ?4) AS session_turns`;
+  (SELECT COUNT(*) FROM budget_ledger WHERE session_hash = ?4) AS session_turns,
+  (SELECT COALESCE(SUM(tool_calls), 0) FROM budget_ledger WHERE session_hash = ?4) AS session_tool_calls`;
 
 /** Reconciliation: replace the reservation with the cost of the provider's reported usage. */
 export const RECONCILE_SQL =
@@ -616,6 +629,8 @@ async function reserveBudget(config, entry) {
         config.projectBudgetNano,
         config.perIpDailyLimit,
         MAX_TURNS_PER_SESSION,
+        entry.toolCalls,
+        MAX_TOOL_CALLS_PER_SESSION,
       )
       .run();
     changes = Number(result?.meta?.changes ?? 0);
@@ -644,6 +659,9 @@ async function reserveBudget(config, entry) {
   }
   if (Number(usage.ip_count) >= config.perIpDailyLimit) {
     return { ok: false, reasonCode: REASONS.PER_IP_LIMIT_REACHED };
+  }
+  if (Number(usage.session_tool_calls) + entry.toolCalls > MAX_TOOL_CALLS_PER_SESSION) {
+    return { ok: false, reasonCode: REASONS.TOOL_CALL_CAP_EXCEEDED };
   }
   if (Number(usage.session_turns) >= MAX_TURNS_PER_SESSION) {
     return { ok: false, reasonCode: REASONS.SESSION_TURN_CAP };
@@ -785,7 +803,8 @@ export function createInferenceProxy(options = {}) {
     }
 
     if (estimateInputTokens(body) > MAX_INPUT_TOKENS) return refusal(REASONS.INPUT_CAP_EXCEEDED, 400);
-    if (countToolCalls(body.messages) > MAX_TOOL_CALLS_PER_SESSION) {
+    const toolCalls = countToolCalls(body.messages);
+    if (toolCalls > MAX_TOOL_CALLS_PER_SESSION) {
       return refusal(REASONS.TOOL_CALL_CAP_EXCEEDED, 400);
     }
 
@@ -801,7 +820,7 @@ export function createInferenceProxy(options = {}) {
     let lastFailure = REASONS.PROVIDER_ERROR;
     for (const model of attempts) {
       const reservationId = randomHex(16);
-      const gate = await reserveBudget(config, { reservationId, day, week, ipHash, sessionHash, nowMs: config.nowMs });
+      const gate = await reserveBudget(config, { reservationId, day, week, ipHash, sessionHash, nowMs: config.nowMs, toolCalls });
       if (!gate.ok) return refusal(gate.reasonCode, statusForReason(gate.reasonCode));
 
       const providerPayload = { model, messages: body.messages, max_tokens: maxTokens, stream: false };

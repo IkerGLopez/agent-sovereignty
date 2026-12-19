@@ -133,6 +133,18 @@ function isSafeValue(value, maxLength = MAX_VALUE_LENGTH) {
   return true;
 }
 
+/** An absolute http(s) origin: canonical, with no path, query, fragment or credentials. */
+function isOriginUrl(value) {
+  if (!isSafeValue(value)) return false;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (url.protocol === "http:" || url.protocol === "https:") && url.origin === value;
+}
+
 /** An explicit instant as epoch milliseconds: number or ISO 8601 string. Never the clock. */
 function instantMs(value) {
   if (typeof value === "number") return Number.isFinite(value) && value > 0 ? value : null;
@@ -314,7 +326,7 @@ export function mintSessionCertificate(params) {
     if (typeof kid !== "string" || !KID_PATTERN.test(kid)) return refuse("mint-certificate", REASONS.KID_INVALID);
     const sessionKey = sessionKeyXOf(sessionPublicKey);
     if (sessionKey === null) return refuse("mint-certificate", REASONS.SESSION_KEY_INVALID);
-    if (!isSafeValue(issuer) || !isSafeValue(origin) || !isSafeValue(action)) {
+    if (!isSafeValue(issuer) || !isOriginUrl(origin) || !isSafeValue(action)) {
       return refuse("mint-certificate", REASONS.MALFORMED_INPUT);
     }
     const issuedMs = instantMs(issuedAt);
