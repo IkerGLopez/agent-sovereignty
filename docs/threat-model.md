@@ -1,15 +1,18 @@
 # Threat model — Agent Sovereignty (T-005)
 
 Status: formalised 2026-12-16 from `plan.md` §6.6.1, §6.6.3 and §6.6.4 (extends them; nothing
-new is claimed here). **Every guarantee `[G#]` below is declared and NOT YET DEMONSTRATED.**
-T-043 revisits this model in the light of the experimental results of Phases 3–4 and marks each
-`[G#]` demonstrated (with the observed evidence) or not demonstrated.
+new is claimed here). **Revised 2026-12-21 by T-043 in the light of the Phase 3–4 results:
+every guarantee `[G1]`–`[G9]` is marked demonstrated with its observed evidence, the gaps
+that remain, and its declared scope limits; `[G9]` is demonstrated only at declared sinks.
+No new limit was found beyond `[L1]`–`[L23]`.** Evidence record:
+`docs/evidence/T-043-threat-model-revision.md`.
 
-Evidence that exists at this date does not demonstrate a guarantee: the T-004 mediation proof of
-concept (`docs/evidence/T-004-mediation-poc.md`) settles feasibility hypotheses `[H1]`–`[H3]`
-on the unmodified runtime and observes the `effect === "write"` confirmation gap; the T-003
-WebCrypto probe (`docs/evidence/T-003-ed25519-webcrypto.md`) measures the `[L9]`/`[L17]` support
-floor. Neither is a guarantee test.
+The T-004 mediation proof of concept (`docs/evidence/T-004-mediation-poc.md`) settles
+feasibility hypotheses `[H1]`–`[H3]` on the unmodified runtime and observes the
+`effect === "write"` confirmation gap; the T-003 WebCrypto probe
+(`docs/evidence/T-003-ed25519-webcrypto.md`) measures the `[L9]`/`[L17]` support floor.
+Neither is a guarantee test; the guarantee demonstrations below rest on the observed passing
+test runs recorded in `docs/evidence/`.
 
 ## 1. Actors
 
@@ -85,8 +88,10 @@ because policy is loaded from our own artifacts and the peer's fields are read a
 
 ## 7. Declared guarantees (`[G#]`)
 
-Every guarantee is marked **not yet demonstrated**. Each names its backing requirements, its
-planned positive and negative tests (6.6.4), and the limits stated next to the claim it bounds.
+Each guarantee is marked **demonstrated** or **not demonstrated** on the observed Phase 3–4
+evidence. Each names its backing requirements, its positive and negative tests (6.6.4), the
+observed evidence record and any unresolved test-id gap, and the limits stated next to the
+claim it bounds.
 
 ### `[G1]` Deny-by-default disclosure of labelled fields across origin boundaries
 
@@ -100,7 +105,22 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
   extension), `[L6]` (public artifacts are not confidential), `[L7]` (labels do not track free
   text), `[L12]` (a value in a prompt is disclosed to the provider), `[L13]` (no implicit-flow
   freedom).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**. Positive: `E2E-SCN-01` (`tests/e2e/t-034-end-to-end.test.mjs`,
+  `tests/e2e/t-031-origin-a-inspector.test.mjs`; observed browser runs recorded in
+  `docs/evidence/T-031-origin-a-inspector.md`, `docs/evidence/T-034-end-to-end.md`, 2/2 and
+  6/6 exit 0; under declaration-name resolution the id resolves only to the browser E2E suite —
+  `tests/unit/t-030-scenario-fixtures.test.mjs`, `tests/unit/t-031-origin-a-page.test.mjs` and
+  `tests/unit/t-034-e2e-wiring.test.mjs` name it in comments only). Negative:
+  `ADV-PEER-01`
+  (`tests/adversarial/adv-peer-01.test.mjs`, `tests/integration/att-adapter.test.mjs`),
+  `IT-CRY-10` (`tests/integration/cry-10.test.mjs`,
+  `tests/integration/t-035-cry-10-mcp-write.test.mjs`), observed in `pnpm test` and
+  `docs/evidence/T-035-session-certificate.md`, `docs/evidence/T-040-adversarial.md`. Gaps:
+  `IT-FLOW-01` is unresolved in the matrix (no test file names it; S-r makes `E2E-SCN-02` its
+  integration-level carrier) and `E2E-SCN-02` is unresolved too (the flow is exercised at
+  integration level by `IT-CHOKE-02` in `tests/integration/choke-02.test.mjs`, which names
+  `E2E-SCN-02` only in a comment). Scope: disclosure across origin boundaries inside the mediation
+  perimeter only; the limits above remain.
 
 ### `[G2]` Monotonic attenuation of delegated authority
 
@@ -111,7 +131,15 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
   `[L10]` (a valid signature proves who said what, not that the decision was right),
   `[L9]`/`[L17]` (WebCrypto Ed25519 support floor, one primary browser), `[L8]` (revocation
   reach), `[L16]` (replay protection split by operation kind).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**. Positive: `PT-ATT-01`
+  (`tests/property/attenuation.test.mjs`, `tests/property/attenuation-adapter.test.mjs`).
+  Negative: `PT-ATT-02`, `PT-ATT-03` (same files), `ADV-PEER-01`
+  (`tests/adversarial/adv-peer-01.test.mjs`, `tests/integration/att-adapter.test.mjs`),
+  `IT-CRY-03` (`tests/integration/cry-03.test.mjs`). Observed in `pnpm test`,
+  `docs/evidence/T-013-attenuation.md`, `docs/evidence/T-023-delegation-adapter.md`,
+  `docs/evidence/T-040-adversarial.md`; the T-033 chain tests and `E2E-SCN-01` additionally
+  observe a real single attenuation hop (`docs/evidence/T-033-origin-c-peer.md`,
+  `docs/evidence/T-034-end-to-end.md`). Scope and limits above remain.
 
 ### `[G3]` Deterministic enforcement by the runtime where the model cannot widen a permission
 
@@ -122,7 +150,16 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
   enforced), `[L11]` (per-turn budgets are hardcoded), `[L5]` (compromised browser), `[L13]`
   (no implicit-flow freedom or control-flow integrity), `[L23]` (Free-plan CPU budget can fail
   closed at the platform edge).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**. Positive: `UT-DEC-02` (`tests/unit/policy.test.mjs`).
+  Negative: `ADV-MODEL-01` (`tests/adversarial/adv-model-01.test.mjs`,
+  `tests/adversarial/suite.test.mjs`), `IT-MED-01` (`tests/integration/med-01.test.mjs`).
+  Observed in `pnpm test`, `docs/evidence/T-011-policy.md`,
+  `docs/evidence/T-021-mediation-adapter.md`, `docs/evidence/T-040-adversarial.md`. Gaps
+  (polarity discrepancies reported by `GUARANTEE-MATRIX-01`): `IT-MED-01` has declared negative
+  polarity in §6.6.4 but is absent from the §6.8.8 test list; `UT-DEC-01` is in the §6.8.8
+  list with no §6.6.4 polarity (both tests exist in `tests/integration/med-01.test.mjs` and
+  `tests/unit/policy.test.mjs` and pass). Scope: deterministic enforcement at the policy point,
+  not prompt-injection immunity (`[L3]`); limits above remain.
 
 ### `[G4]` Revocation that fails closed, with chain validity and status as separate predicates
 
@@ -135,7 +172,20 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
   idempotent-by-construction operation or a durable store, else denied), `[L21]` (arbitrary
   writes denied without a durable replay store), `[L14]` (key pinned on first use),
   `[L9]`/`[L17]` (Ed25519 WebCrypto support floor).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**, with named test-id gaps. Negative: `UT-REV-01`,
+  `UT-REV-04`, `UT-REV-06` (`tests/unit/revocation.test.mjs`), `UT-REV-07`, `UT-REV-08`
+  (`tests/unit/revocation-list.test.mjs`), `IT-REV-08` (`tests/integration/rev-08.test.mjs`),
+  `UT-REV-09` (`tests/unit/write-gate.test.mjs`), `IT-REV-09`
+  (`tests/integration/rev-09.test.mjs`). Positive: the declared positive id `IT-REV-03` is
+  unresolved in the matrix (no test file names it); the active-accepted behaviour is observed in
+  `UT-REV-01` (`tests/unit/revocation.test.mjs`, both predicates pass with status active →
+  `allow`) and in `IT-CRY-03` (`tests/integration/cry-03.test.mjs`, a chain that verifies
+  offline is accepted), as recorded in the matrix resolution note. Observed in `pnpm test`,
+  `docs/evidence/T-014-revocation.md`, `docs/evidence/T-018-revocation-list.md`,
+  `docs/evidence/T-019-write-replay.md`, and live `IT-REV-09` checks in
+  `docs/evidence/T-035-session-certificate.md` (11/11 exit 0). Gap: `IT-REV-05` is unresolved
+  in the matrix (fail-closed unknown status exercised by `UT-REV-04` and `UT-REV-08`). Limits
+  above remain (`[L8]`, `[L14]`, `[L15]`, `[L16]`, `[L21]`, `[L9]`/`[L17]`).
 
 ### `[G5]` A verifiable receipt with provenance for every decision, recording label names and never values
 
@@ -146,7 +196,16 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
   `[L10]` (a signature proves who said what, not that the decision was right), `[L13]` (no
   implicit-flow freedom), `[L16]` (expiry-bounded replay for reads; write replay rules),
   `[L9]`/`[L17]` (Ed25519 WebCrypto support floor).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**, with named test-id gaps. Positive: `UT-RCP-01`
+  (`tests/unit/receipts.test.mjs`); `IT-RCP-04` is unresolved in the matrix (independent receipt
+  verification exercised by `UT-RCP-01`). Negative: `UT-RCP-02`, `UT-RCP-03`, `UT-RCP-05`,
+  `UT-RCP-06` (`tests/unit/receipts.test.mjs`), `UT-RCP-08` (`tests/unit/write-gate.test.mjs`);
+  `IT-RCP-07` is unresolved in the matrix and no other test file names it — the gap stays
+  reported. Observed in `pnpm test`, `docs/evidence/T-015-receipts.md`,
+  `docs/evidence/T-019-write-replay.md`; signed verifiable receipts also observed in the
+  browser runs of `docs/evidence/T-031-origin-a-inspector.md`,
+  `docs/evidence/T-034-end-to-end.md`, `docs/evidence/T-040-adversarial.md`. Scope: receipt
+  content and independent verification; limits above remain.
 
 ### `[G6]` Destination and arguments shown before any write or irreversible action
 
@@ -158,7 +217,17 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
 - Limits next to this claim: `[L5]` (compromised browser), `[L19]` (declared unmediated
   channels, e.g. a navigation or form target outside the guard), `[L21]` (only writes idempotent
   by construction are performed), `[L11]` (hardcoded per-turn budgets).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**, with a named test-id gap. Negative: `UT-ACT-01`
+  (`tests/unit/act-01.test.mjs`, write/irreversible declined, unset, throwing and malformed
+  cases do not execute) and `IT-MED-03` (`tests/integration/med-03.test.mjs`, a write without
+  confirmation does not execute). Positive: the declared positive id `E2E-SCN-05` is unresolved
+  in the matrix (no test file names it; S-r keeps the id and runs the flow at integration level
+  under `IT-MED-03`); confirmation shown before execution is observed in `IT-MED-03`
+  (`tests/integration/med-03.test.mjs`, a confirmed write executes once with destination and
+  arguments shown first) and `UT-ACT-01` (`tests/unit/act-01.test.mjs`, a write is confirmed
+  with destination and arguments before it executes). Observed in `pnpm test`,
+  `docs/evidence/T-022-consent-adapter.md`, `docs/evidence/T-034-end-to-end.md` (IT-MED-03/04
+  5/5). Scope: wrapped `actions.execute` on the runtime instance; limits above remain.
 
 ### `[G7]` Observability artifacts never disclose protected information
 
@@ -168,7 +237,18 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
 - Limits next to this claim: `[L7]` (labels do not track free text), `[L13]` (implicit flows,
   covert signalling by placeholder choice, history accumulation, template framing at the render
   sink), `[L6]` (public artifacts), `[L12]` (a value in a prompt is disclosed to the provider).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**, with a named test-id gap. Positive: `SEC-OBS-01`
+  (`tests/unit/observability.test.mjs`). Negative: `SEC-OBS-02` resolves only to the browser E2E
+  suite (`tests/e2e/t-031-origin-a-inspector.test.mjs`, `tests/e2e/t-034-end-to-end.test.mjs`,
+  observed in `docs/evidence/T-031-origin-a-inspector.md` and
+  `docs/evidence/T-034-end-to-end.md`; the unit file `tests/unit/t-031-origin-a-page.test.mjs`
+  exercises the DOM-snapshot claim but names `SEC-OBS-02` only in a comment), `SEC-LLM-05`
+  (`tests/unit/sec-llm-05.test.mjs`);
+  `SEC-OBS-03` is unresolved in the matrix (error-path sanitisation assertions live in
+  `SEC-OBS-01` and `tests/adversarial/adv-model-01.test.mjs`, recorded in
+  `docs/evidence/T-040-adversarial.md`). Observed in `pnpm test`,
+  `docs/evidence/T-016-observability.md`, `docs/evidence/T-025-llm-guard.md`. Scope: declared
+  observability sinks; limits above remain.
 
 ### `[G8]` Complete mediation with no alternate route inside the controlled perimeter
 
@@ -186,7 +266,22 @@ planned positive and negative tests (6.6.4), and the limits stated next to the c
   target, captured native constructors, WebSocket/EventSource/sendBeacon/form target static rows,
   undeclared channels), `[L20]` (session certificate authenticates a key, not a person; confers
   no permission).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated**, with polarity discrepancies named. Positive: `IT-CHOKE-01`
+  (`tests/integration/choke-01.test.mjs`), `IT-CHOKE-02`
+  (`tests/integration/choke-02.test.mjs`). Negative: `IT-FC-02`
+  (`tests/integration/fc-02.test.mjs`), `IT-MED-06`
+  (`tests/integration/med-06.test.mjs`), `IT-MED-07` (`tests/integration/med-07.test.mjs`),
+  `IT-MED-08` (`tests/integration/med-08.test.mjs`), `IT-MED-09`
+  (`tests/integration/med-09.test.mjs`). Observed in `pnpm test`,
+  `docs/evidence/T-021-mediation-adapter.md`, `docs/evidence/T-024-fail-closed.md`,
+  `docs/evidence/T-026-redirects-channels.md`, `docs/evidence/T-027-concurrency.md`. Gaps
+  (polarity discrepancies reported by `GUARANTEE-MATRIX-01`): `IT-MED-01`, `IT-MED-02`,
+  `IT-MED-03`, `IT-MED-04`, `IT-MED-05` are in the §6.8.8 test list with no positive/negative
+  polarity in §6.6.4 (all exist in `tests/integration/med-01.test.mjs` … `med-05.test.mjs` and
+  pass). `UT-FC-01` is unresolved in the matrix: `tests/unit/fc-01.test.mjs` exercises the
+  fail-closed unit behaviour but names `UT-FC-01` only in its catalogue comment. Scope: inside the
+  mediation perimeter; limits above remain (`[L2]`, `[L5]`, `[L11]`, `[L17]`/`[L9]`, `[L18]`,
+  `[L19]`, `[L20]`).
 
 ### `[G9]` Explicit secrecy of labelled values in the model context
 
@@ -201,7 +296,19 @@ label.
   value placed in a prompt is disclosed to the provider; retention contractual only), `[L13]`
   (no implicit-flow freedom; residual attacks: inference from predicates and field names, covert
   signalling by placeholder choice, history accumulation, template framing at the render sink).
-- Demonstrated? **not yet demonstrated**.
+- Demonstrated? **demonstrated at declared sinks only**, with named gaps. Positive: `ADV-LLM-01`
+  (`tests/integration/adv-llm-01.test.mjs`, `tests/adversarial/suite.test.mjs`,
+  `tests/adversarial/run.mjs`), `UT-LLM-02` (`tests/unit/vault.test.mjs`). Negative:
+  `ADV-LLM-03` (`tests/integration/adv-llm-03.test.mjs`, `tests/adversarial/suite.test.mjs`),
+  `UT-LLM-04` (`tests/unit/vault.test.mjs`), `SEC-LLM-05` (`tests/unit/sec-llm-05.test.mjs`);
+  `SEC-LLM-06` is unresolved in the matrix (no test file names it; the claim-scope sentence is
+  documentation only: `docs/threat-model.md`, `docs/evidence/T-025-llm-guard.md`). Observed in
+  `pnpm test`, `docs/evidence/T-025-llm-guard.md`, `docs/evidence/T-040-adversarial.md`;
+  `E2E-SCN-06` observes the hostile model-output refusal in the browser
+  (`docs/evidence/T-034-end-to-end.md`). Polarity discrepancy: `SEC-LLM-05` is listed in §6.8.8
+  with no positive/negative polarity in §6.6.4. Scope limit: explicit secrecy at declared sinks
+  only; free-text paraphrase or re-derivation has no test and no mechanism (`[L7]`, `[L13]`),
+  and a value placed in a prompt is disclosed to the provider (`[L12]`).
 
 ## 8. Declared limits (`[L#]`) and the claims they bound
 
@@ -253,9 +360,14 @@ record named beside each one.
 - Evidence for a claim is a reproducible command plus its observed output, stating what was
   checked, on which candidate and in which environment (`[CONST §4]`, plan §6.6.8). Evidence that
   does not exist is recorded as missing, not implied.
-- Nothing in this document is a demonstrated guarantee. The guarantee-to-test matrix of §7 is the
-  coverage target; T-040, T-041, T-042 and T-043 populate and check it.
+- The guarantee demonstrations above rest on the observed passing test runs recorded in
+  `docs/evidence/` and the T-043 revision evidence
+  (`docs/evidence/T-043-threat-model-revision.md`), including the gaps reported by
+  `GUARANTEE-MATRIX-01` (unresolved test ids and polarity discrepancies). A guarantee is marked
+  demonstrated only where both positive and negative evidence was observed; every residual gap
+  is named beside the claim rather than hidden.
 - The T-004 PoC result table (`docs/evidence/T-004-mediation-poc.md`) records the write
   confirmation gap observed with `engine.onActionConfirm` alone and the reachable surface
   (`engine.actions.execute`, ladder (a) of 6.4.12) that closes it without touching runtime
-  modules. It does not change the status of `[G6]` or `[G8]`.
+  modules. The PoC itself is feasibility evidence, not a guarantee test; `[G6]` and `[G8]` are
+  marked demonstrated on the later test evidence above, not on the PoC.

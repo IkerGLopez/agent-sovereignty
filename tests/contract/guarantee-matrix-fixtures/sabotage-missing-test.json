@@ -1,0 +1,25 @@
+{
+  "schema": "agent-sovereignty-guarantee-matrix/v1",
+  "sabotage": "a [G#] row and a mandatory test block with no test must fail GUARANTEE-MATRIX-01",
+  "guarantees": [
+    {
+      "id": "[G2]",
+      "name": "monotonic attenuation (sabotaged: no test)",
+      "requirements": ["CORE-04"],
+      "tasks": ["T-012"],
+      "tests": [],
+      "positive": ["PT-ATT-01"],
+      "negative": ["PT-ATT-02"],
+      "acceptance": "Resulting permitted set is a subset of the grantor's"
+    }
+  ],
+  "mandatoryBlocks": [
+    {
+      "id": "CONST4-ADAPTERS",
+      "block": "The OAW adapters (sabotaged: no test)",
+      "tasks": ["T-020"],
+      "tests": []
+    }
+  ],
+  "documentedGaps": []
+}

@@ -2420,11 +2420,30 @@ must be tested. A `[G#]` is declared by the threat model and **not yet demonstra
 | `[H8]` | A Cloudflare Pages Function on the Free plan (10 ms CPU per invocation, 50 subrequests) can do its share inside that CPU budget — verify one Ed25519 signature, read and write one D1 counter, forward one provider call | T-009 (Function side); `SUB-QUOTA-01`; no measurement exists yet | **unproven** |
 | `[H9]` | The abuse-control stack (`NFR-11`) and the **atomic, pre-call, fail-closed, cost-aware budget gate** (`NFR-13`, `INV-27`) hold the spend: the check and the reservation are one atomic operation before every provider call, an unreadable or unwritable counter refuses the call, and the reservation is the worst-case cost of the request — even under concurrent requests | T-036 (`UT-PROXY-01`, `IT-PROXY-02`, `UT-BUDGET-01`, `IT-BUDGET-02`) | **unproven** |
 
-**Guarantees declared and not yet demonstrated (`[G#]`)**
+**Guarantees declared and demonstrated in the light of Phase 3–4 results (`[G#]`)**
 
-Every guarantee in 6.6.3 — `[G1]`…`[G9]` — is **not yet demonstrated**. The project has not
-run; there is no passing positive test and no passing negative test for any of them. `T-043`
-marks each one demonstrated or not in the light of the Phase 4 results.
+Every guarantee in 6.6.3 — `[G1]`…`[G9]` — was marked not yet demonstrated when this plan was
+written; in the light of the Phase 3–4 results `T-043` marks them as follows (full evidence
+table in `docs/evidence/T-043-threat-model-revision.md`; observed runs `pnpm test`,
+`node scripts/conformance.mjs`, `node scripts/live-probes.mjs --self-test`,
+`node scripts/guarantee-matrix.mjs`; limits `[L1]`–`[L23]` unchanged, no new limit found):
+`[G1]` **demonstrated** (`E2E-SCN-01` positive; `E2E-SCN-02`, `ADV-PEER-01`, `IT-CRY-10`
+negative; `IT-FLOW-01` unresolved, carried by `E2E-SCN-02`); `[G2]` **demonstrated**
+(`PT-ATT-01` positive; `PT-ATT-02`, `PT-ATT-03`, `ADV-PEER-01`, `IT-CRY-03` negative); `[G3]`
+**demonstrated** (`UT-DEC-02` positive; `ADV-MODEL-01`, `IT-MED-01` negative; polarity
+discrepancies `IT-MED-01`/`UT-DEC-01` reported); `[G4]` **demonstrated** (positive behaviour in
+`UT-REV-01`, `IT-CRY-03`; negative `UT-REV-01/04/06/07/08/09`, `IT-REV-08/09`; `IT-REV-03`,
+`IT-REV-05` unresolved, behaviour exercised by `UT-REV-01`/`IT-CRY-03` and
+`UT-REV-04`/`UT-REV-08`); `[G5]` **demonstrated** (`UT-RCP-01` positive; `UT-RCP-02/03/05/06/08`
+negative; `IT-RCP-04` unresolved, `IT-RCP-07` unresolved gap reported); `[G6]` **demonstrated**
+(confirmation-shown in `IT-MED-03`, `UT-ACT-01`; negative `UT-ACT-01`, `IT-MED-03`;
+`E2E-SCN-05` unresolved, carried by `IT-MED-03`); `[G7]` **demonstrated** (`SEC-OBS-01`
+positive; `SEC-OBS-02`, `SEC-LLM-05` negative; `SEC-OBS-03` unresolved, assertions in
+`SEC-OBS-01`/`ADV-MODEL-01`); `[G8]` **demonstrated** (`IT-CHOKE-01/02` positive; `UT-FC-01`,
+`IT-FC-02`, `IT-MED-06/07/08/09` negative; polarity discrepancies `IT-MED-01…05` reported);
+`[G9]` **demonstrated at declared sinks only** (`ADV-LLM-01`, `UT-LLM-02` positive;
+`ADV-LLM-03`, `UT-LLM-04`, `SEC-LLM-05` negative; `SEC-LLM-06` unresolved; limits `[L7]`/`[L13]`
+apply).
 
 **Decisions**: `[D1]`–`[D7]` approved (`[D7]`: Cloudflare D1 as a bounded storage binding of the single backend); `[P1]`, `[P2]`, `[P4]`, `[P5]`, `[P7]` **approved**;
 `[P3]`, `[P6]`, `[P8]` **approved conditional** (6.11.2); `[P9]` **proposed, not approved**

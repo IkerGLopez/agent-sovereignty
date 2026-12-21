@@ -1,0 +1,25 @@
+{
+  "schema": "agent-sovereignty-guarantee-matrix/v1",
+  "sabotage": "a [G#] row with only positive tests must fail the SEC-11 polarity gate",
+  "guarantees": [
+    {
+      "id": "[G3]",
+      "name": "deterministic enforcement (sabotaged: no negative test)",
+      "requirements": ["CORE-03"],
+      "tasks": ["T-011"],
+      "tests": ["UT-DEC-02"],
+      "positive": ["UT-DEC-02"],
+      "negative": [],
+      "acceptance": "Same input, byte-identical decision record"
+    }
+  ],
+  "mandatoryBlocks": [
+    {
+      "id": "CONST4-PROPERTY",
+      "block": "Invariant and property testing for the label algebra and attenuation",
+      "tasks": ["T-010", "T-013"],
+      "tests": ["PT-LABEL-01", "PT-ATT-01"]
+    }
+  ],
+  "documentedGaps": []
+}

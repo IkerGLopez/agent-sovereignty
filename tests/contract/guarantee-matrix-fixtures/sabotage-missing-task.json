@@ -1,0 +1,25 @@
+{
+  "schema": "agent-sovereignty-guarantee-matrix/v1",
+  "sabotage": "a [G#] row with no task must fail GUARANTEE-MATRIX-01",
+  "guarantees": [
+    {
+      "id": "[G1]",
+      "name": "deny-by-default disclosure (sabotaged: no task)",
+      "requirements": ["CORE-09"],
+      "tasks": [],
+      "tests": ["UT-DEC-01"],
+      "positive": ["UT-DEC-01"],
+      "negative": ["IT-CRY-10"],
+      "acceptance": "An unallowed labelled field never appears outside origin A"
+    }
+  ],
+  "mandatoryBlocks": [
+    {
+      "id": "CONST4-CORE",
+      "block": "The whole security core, without exception",
+      "tasks": ["T-010"],
+      "tests": ["UT-DEC-01"]
+    }
+  ],
+  "documentedGaps": []
+}
