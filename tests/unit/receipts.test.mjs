@@ -75,7 +75,7 @@ async function sha256Encodings(text) {
   ];
 }
 
-test("UT-RCP-01: a receipt verifies independently and the format separates decision and provenance from the signature", async () => {
+test("UT-RCP-01 / IT-RCP-04: a receipt verifies independently and the format separates decision and provenance from the signature", async () => {
   const { privateKey, publicKey } = await generateKeyPair();
   const result = resultOf();
 

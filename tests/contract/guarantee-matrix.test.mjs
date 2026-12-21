@@ -172,26 +172,32 @@ test("every test id named in the matrix resolves to a test file where one exists
     );
   }
 
-  // Observed T-042 traceability gaps: ids the plan addresses that still have no test file
-  // declaring them. E2E-SCN-02 and UT-FC-01 are named only in comments, so under
-  // declaration-name resolution they are gaps too (S1 of odd/tasks/phase4-followups.md).
-  const observedGaps = [
-    "E2E-SCN-02",
-    "E2E-SCN-05",
-    "IT-FLOW-01",
-    "IT-RCP-04",
-    "IT-RCP-07",
-    "IT-REV-03",
-    "IT-REV-05",
-    "SEC-LLM-06",
-    "SEC-OBS-03",
-    "UT-FC-01",
-  ];
-  for (const id of observedGaps) {
+  // Remaining T-042 traceability gaps: ids with no backing test at all (odd/tasks/review-closeout.md
+  // S3). The eight name-only gaps are now carried by the declaration name of the test that
+  // exercises their behaviour.
+  const declaredGaps = ["IT-RCP-07", "SEC-LLM-06"];
+  for (const id of declaredGaps) {
     assert.ok(
       reported.has(id),
       `${id} is reported as an unresolved test id (gap), not hidden`,
     );
+  }
+  const closedNameOnlyGaps = [
+    ["E2E-SCN-02", "tests/integration/choke-02.test.mjs"],
+    ["E2E-SCN-05", "tests/integration/med-03.test.mjs"],
+    ["IT-FLOW-01", "tests/integration/choke-02.test.mjs"],
+    ["IT-RCP-04", "tests/unit/receipts.test.mjs"],
+    ["IT-REV-03", "tests/integration/cry-03.test.mjs"],
+    ["IT-REV-05", "tests/unit/revocation.test.mjs"],
+    ["SEC-OBS-03", "tests/unit/observability.test.mjs"],
+    ["UT-FC-01", "tests/unit/fc-01.test.mjs"],
+  ];
+  for (const [id, file] of closedNameOnlyGaps) {
+    assert.ok(
+      result.resolved.get(id)?.includes(file),
+      `${id} resolves to ${file}, the declaration that exercises its behaviour`,
+    );
+    assert.equal(reported.has(id), false, `${id} is no longer reported as an unresolved gap`);
   }
   for (const pattern of result.gaps.wildcardPatterns) {
     assert.ok(pattern.resolved.length > 0, `wildcard pattern ${pattern.pattern} resolves to repo test ids`);
@@ -395,19 +401,8 @@ test("S2 R3-resolution-not-gated: unresolved ids are declared and the gate fails
   assert.ok(Array.isArray(declared), "the matrix declares its expected unresolved test ids");
   assert.deepEqual(
     [...declared].sort(),
-    [
-      "E2E-SCN-02",
-      "E2E-SCN-05",
-      "IT-FLOW-01",
-      "IT-RCP-04",
-      "IT-RCP-07",
-      "IT-REV-03",
-      "IT-REV-05",
-      "SEC-LLM-06",
-      "SEC-OBS-03",
-      "UT-FC-01",
-    ],
-    "the ten observed unresolved gaps are declared, including the two that are mention-only",
+    ["IT-RCP-07", "SEC-LLM-06"],
+    "only the two gaps with no backing test stay declared (odd/tasks/review-closeout.md S3)",
   );
 
   const index = await buildTestIndex(ROOT);
@@ -420,7 +415,7 @@ test("S2 R3-resolution-not-gated: unresolved ids are declared and the gate fails
     "declared ids stay reported as gaps, not hidden",
   );
   const text = formatReport(committed);
-  assert.match(text, /Unresolved test ids \(10\)/);
+  assert.match(text, /Unresolved test ids \(2\)/);
   assert.match(text, /declared in expectedUnresolvedTestIds/);
 
   // Direction 1: a resolved id that loses its backing test declaration fails the gate.
@@ -458,7 +453,7 @@ test("S2 PRESERVE: an explicit --matrix and --root and the argv error path behav
   const explicit = runCli(["--matrix", path.join(dir, "copy-matrix.json"), "--root", ROOT]);
   assert.equal(explicit.status, 0, `explicit --matrix and --root exit 0: ${explicit.stderr}`);
   assert.match(explicit.stdout, /^OK: 9 guarantee rows, 5 mandatory blocks/m);
-  assert.match(explicit.stdout, /Unresolved test ids \(10\)/);
+  assert.match(explicit.stdout, /Unresolved test ids \(2\)/);
 
   const usage = runCli(["--bogus"]);
   assert.equal(usage.status, 2, "an unknown option still exits 2");
@@ -512,4 +507,84 @@ test("CT-SUITE-01 (offline entrypoint) and D-T042-CI: package scripts and CI kee
   assert.ok(!/wrangler/i.test(workflow), "no wrangler deploy in CI");
   assert.ok(!/secrets\./i.test(workflow), "no secrets in CI");
   assert.ok(!/receipts-probe/i.test(workflow), "browser probes stay out of CI (recorded limit)");
+});
+
+// --- Review closeout (odd/tasks/review-closeout.md S1-S4) -----------------------------------
+
+test("S1 closeout: declaration-shaped text inside a plain string literal never resolves an id", async (t) => {
+  const root = await withTempRoot(
+    {
+      "tests/unit/strings.test.mjs": [
+        'import test from "node:test";',
+        'const fixture = \'test("UT-STR-01 a declaration-shaped string literal", () => {})\';',
+        'const tpl = `test("IT-STR-02 a declaration-shaped template literal", () => {})`;',
+        'const described = "describe(\'SEC-STR-03 x\', () => {})";',
+        'const nested = { text: \'it("UT-STR-04 nested in an object literal", () => {})\' };',
+        'export const NOTE = "test(\'UT-STR-05 exported prose\')";',
+        'export const SUITE = [{ id: "ADV-STR-06", file: "tests/unit/strings.test.mjs" }];',
+        'test("a real declaration with no matrix id", () => {});',
+        "",
+      ].join("\n"),
+    },
+    t,
+  );
+  const index = await buildTestIndex(root);
+
+  for (const id of ["UT-STR-01", "IT-STR-02", "SEC-STR-03", "UT-STR-04", "UT-STR-05"]) {
+    assert.equal(
+      index.ids.has(id),
+      false,
+      `${id} appears only inside string data, never in a test declaration name, and must stay unresolved`,
+    );
+  }
+  assert.ok(index.ids.has("ADV-STR-06"), "an exported suite descriptor with an id field still resolves");
+});
+
+test("S2 closeout: UNKNOWN_UNRESOLVED_TEST_ID fails a declared id that no matrix row names", async () => {
+  const matrix = await loadMatrix(MATRIX);
+  const index = await buildTestIndex(ROOT);
+  const result = checkMatrix(
+    { ...matrix, expectedUnresolvedTestIds: [...matrix.expectedUnresolvedTestIds, "UT-ONLY-01"] },
+    { index },
+  );
+
+  assert.equal(result.ok, false, "an expected unresolved id no matrix row names fails the gate");
+  const hit = result.failures.find(
+    (item) => item.code === "UNKNOWN_UNRESOLVED_TEST_ID" && item.rowId === "UT-ONLY-01",
+  );
+  assert.ok(hit, `expected UNKNOWN_UNRESOLVED_TEST_ID, got ${JSON.stringify(result.failures)}`);
+  assert.match(hit.message, /no matrix row names it/);
+  const text = formatReport(result);
+  assert.match(text, /FAIL UT-ONLY-01 UNKNOWN_UNRESOLVED_TEST_ID/);
+  assert.match(text, /^FAILED:/m);
+});
+
+test("S4 closeout: the committed matrix carries no polarity discrepancy and pins the completed map", async () => {
+  const matrix = await loadMatrix(MATRIX);
+  const result = checkMatrix(matrix, { index: await buildTestIndex(ROOT) });
+
+  assert.equal(result.ok, true, `the committed matrix passes: ${JSON.stringify(result.failures)}`);
+  assert.deepEqual(result.gaps.polarity, [], "§6.6.4 and §6.8.8 agree on every guarantee row");
+  assert.match(formatReport(result), /Polarity discrepancies \(0\)/);
+
+  const byId = new Map(result.guarantees.map((row) => [row.id, row]));
+  assert.deepEqual(byId.get("[G3]").positive, ["UT-DEC-02", "UT-DEC-01"], "[G3] positive evidence includes UT-DEC-01");
+  assert.ok(byId.get("[G3]").tests.includes("IT-MED-01"), "[G3] §6.8.8 test list includes IT-MED-01");
+  for (const id of ["IT-MED-01", "IT-MED-02", "IT-MED-03", "IT-MED-04"]) {
+    assert.ok(byId.get("[G8]").negative.includes(id), `[G8] negative evidence includes ${id}`);
+  }
+  assert.ok(byId.get("[G8]").positive.includes("IT-MED-05"), "[G8] positive evidence includes IT-MED-05");
+  assert.ok(byId.get("[G9]").negative.includes("SEC-LLM-05"), "[G9] negative evidence includes SEC-LLM-05");
+});
+
+test("S2 closeout: EXPECTED_UNRESOLVED_MALFORMED fails a non-array expectedUnresolvedTestIds", async () => {
+  const matrix = await loadMatrix(MATRIX);
+  const index = await buildTestIndex(ROOT);
+  const result = checkMatrix({ ...matrix, expectedUnresolvedTestIds: "UT-REV-06" }, { index });
+
+  assert.equal(result.ok, false, "a non-array expectedUnresolvedTestIds fails the gate");
+  const hit = result.failures.find((item) => item.code === "EXPECTED_UNRESOLVED_MALFORMED");
+  assert.ok(hit, `expected EXPECTED_UNRESOLVED_MALFORMED, got ${JSON.stringify(result.failures)}`);
+  assert.match(hit.message, /expectedUnresolvedTestIds must be an array of concrete test ids/);
+  assert.match(formatReport(result), /^FAILED:/m);
 });

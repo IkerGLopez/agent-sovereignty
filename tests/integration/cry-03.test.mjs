@@ -116,7 +116,7 @@ function topLevelFields(raw) {
 
 // --- IT-CRY-03: a chain that verifies offline is accepted ---
 
-test("IT-CRY-03 a chain that verifies offline is accepted", () => {
+test("IT-CRY-03 / IT-REV-03 a chain that verifies offline is accepted", () => {
   const keys = freshKeys();
   const authorization = mint(keys, [G1, G2, G3], "cap-it-0001");
   assert.equal(typeof authorization, "string");

@@ -148,7 +148,7 @@ test("UT-REV-01 chain validity and status at T are separate predicates with dist
   assert.equal(allowed.decision, "allow");
 });
 
-test("UT-REV-04 fail-closed on unknown state: every injected failure denies, never an implicit allow", () => {
+test("UT-REV-04 / IT-REV-05 fail-closed on unknown state: every injected failure denies, never an implicit allow", () => {
   const base = {
     authorization: AUTH,
     rootKey: ROOT,

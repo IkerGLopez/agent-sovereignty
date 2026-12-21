@@ -1241,13 +1241,13 @@ Limits, stated plainly and carried next to the claim:
 | --- | --- | --- |
 | `[G1]` | `E2E-SCN-01` (allowed field crosses) | `E2E-SCN-02`, `IT-FLOW-01`, `ADV-PEER-01`, `IT-CRY-10` (a certified session with no grant is denied on every protected operation) |
 | `[G2]` | `PT-ATT-01` (narrowing accepted) | `PT-ATT-02`, `PT-ATT-03`, `ADV-PEER-01`, `IT-CRY-03` |
-| `[G3]` | `UT-DEC-02` | `ADV-MODEL-01`, `IT-MED-01` |
+| `[G3]` | `UT-DEC-02`, `UT-DEC-01` | `ADV-MODEL-01`, `IT-MED-01` |
 | `[G4]` | `IT-REV-03` (active accepted) | `UT-REV-01`, `UT-REV-04`, `IT-REV-05`, `UT-REV-06`, `UT-REV-07`, `UT-REV-08`, `IT-REV-08`, `UT-REV-09`, `IT-REV-09` |
 | `[G5]` | `UT-RCP-01`, `IT-RCP-04` | `UT-RCP-02`, `UT-RCP-03`, `UT-RCP-05`, `UT-RCP-06`, `IT-RCP-07`, `UT-RCP-08` |
 | `[G6]` | `E2E-SCN-05` (confirmation shown) | `UT-ACT-01` (write without confirmation refused), `IT-MED-03` |
 | `[G7]` | `SEC-OBS-01` clean trace | `SEC-OBS-02`, `SEC-OBS-03`, `SEC-LLM-05` |
-| `[G8]` | `IT-CHOKE-01`, `IT-CHOKE-02` | `IT-FC-02`, `UT-FC-01`, `IT-MED-06`, `IT-MED-07`, `IT-MED-08`, `IT-MED-09` |
-| `[G9]` | `ADV-LLM-01`, `UT-LLM-02` | `ADV-LLM-03`, `UT-LLM-04`, `SEC-LLM-06` |
+| `[G8]` | `IT-CHOKE-01`, `IT-CHOKE-02`, `IT-MED-05` | `IT-FC-02`, `UT-FC-01`, `IT-MED-01`, `IT-MED-02`, `IT-MED-03`, `IT-MED-04`, `IT-MED-06`, `IT-MED-07`, `IT-MED-08`, `IT-MED-09` |
+| `[G9]` | `ADV-LLM-01`, `UT-LLM-02` | `ADV-LLM-03`, `UT-LLM-04`, `SEC-LLM-05`, `SEC-LLM-06` |
 
 ### 6.6.5 Input and output validation
 
@@ -1968,7 +1968,7 @@ criterion. `GUARANTEE-MATRIX-01` (T-042) fails the gate when a row has no task o
 | --- | --- | --- | --- | --- |
 | `[G1]` deny-by-default disclosure | CORE-09, SEC-04, CRY-10 | T-010, T-011, T-021, T-031, T-028 | `E2E-SCN-01`, `E2E-SCN-02`, `IT-FLOW-01`, `ADV-PEER-01`, `IT-CRY-10` | An unallowed labelled field never appears outside origin A; a certified session with no grant is denied on every protected operation |
 | `[G2]` monotonic attenuation | CORE-04, SEC-05, CRY-02 | T-012, T-013, T-023 | `PT-ATT-01…03`, `ADV-PEER-01`, `IT-CRY-03` | Resulting permitted set ⊆ grantor's, across generated chains |
-| `[G3]` deterministic enforcement | CORE-01, CORE-03, SEC-03 | T-011, T-040 | `UT-DEC-01`, `UT-DEC-02`, `ADV-MODEL-01` | Same input, byte-identical decision record |
+| `[G3]` deterministic enforcement | CORE-01, CORE-03, SEC-03 | T-011, T-040 | `UT-DEC-01`, `UT-DEC-02`, `ADV-MODEL-01`, `IT-MED-01` | Same input, byte-identical decision record |
 | `[G4]` fail-closed revocation | CORE-05, SEC-07, REV-01…09 | T-014, T-018, T-019, T-032 | `UT-REV-01`, `UT-REV-04`, `IT-REV-03`, `IT-REV-05`, `UT-REV-06`, `UT-REV-07`, `UT-REV-08`, `IT-REV-08`, `UT-REV-09`, `IT-REV-09` | Revoked, stale, rolled-back, badly signed or unknown status refuses; chain validity and status are separate results |
 | `[G5]` verifiable receipt with provenance | CORE-06, SEC-10, CORE-08, RCP-01…08 | T-015, T-019, T-032 | `UT-RCP-01…03`, `IT-RCP-04`, `UT-RCP-05`, `UT-RCP-06`, `IT-RCP-07`, `UT-RCP-08` | Receipt verifies independently in browser and Node; no low-entropy commitment; a receipt is never an instrument |
 | `[G6]` confirmation before write | SEC-12 | T-022 | `E2E-SCN-05`, `UT-ACT-01`, `IT-MED-03` | A `write` action without confirmation does not execute |
