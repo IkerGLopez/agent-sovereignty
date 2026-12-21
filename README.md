@@ -48,14 +48,15 @@ gaps. The machine-readable guarantee → requirement → task → test matrix is
 | `[G2]` | Monotonic attenuation: permission only narrows across each hop | `PT-ATT-01` / `PT-ATT-02`, `PT-ATT-03`, `ADV-PEER-01`, `IT-CRY-03` |
 | `[G3]` | Deterministic enforcement: code, not the model, decides and enforces | `UT-DEC-01`, `UT-DEC-02` / `ADV-MODEL-01`, `IT-MED-01` |
 | `[G4]` | Fail-closed revocation: stale, unreachable, malformed or revoked denies | `IT-REV-03` / `UT-REV-01`, `UT-REV-04`, `IT-REV-05`, `IT-REV-08`, `IT-REV-09` |
-| `[G5]` | Verifiable receipt: every decision is signed and verifiable offline | `UT-RCP-01`, `IT-RCP-04` / `UT-RCP-02`, `UT-RCP-05`, `IT-RCP-07` |
+| `[G5]` | Verifiable receipt: every decision is signed and verifiable offline | `UT-RCP-01`, `IT-RCP-04` / `UT-RCP-02`, `UT-RCP-05` |
 | `[G6]` | Confirmation before write: a write asks first, showing destination and arguments | `E2E-SCN-05` / `UT-ACT-01`, `IT-MED-03` |
 | `[G7]` | No observability disclosure: inspector, DOM and error surfaces hold no protected value | `SEC-OBS-01` / `SEC-OBS-02`, `SEC-OBS-03` |
 | `[G8]` | Complete mediation: runtime traffic crosses the layer's guards | `IT-CHOKE-01`, `IT-CHOKE-02`, `IT-MED-05` / `IT-FC-02`, `UT-FC-01`, `IT-MED-01` |
 | `[G9]` | Labelled values absent from model context, at the declared sinks | `ADV-LLM-01`, `UT-LLM-02` / `ADV-LLM-03`, `UT-LLM-04`, `SEC-LLM-05` |
 
-Two matrix entries are declared unresolved gaps (`IT-RCP-07`, `SEC-LLM-06`); the gate reports
-every gap rather than hiding it.
+Two matrix entries are declared unresolved gaps (`IT-RCP-07`, `SEC-LLM-06`), so they are not
+listed as test ids above and no implemented-test claim is made for them; the gate reports every
+gap rather than hiding it.
 
 ### Session certificate confers no permission
 

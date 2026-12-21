@@ -54,8 +54,32 @@ private-key shapes, provider-key shapes and Cloudflare token assignments; it pas
 
 ## Clean-clone reproduction (`CT-REPRO-01`)
 
-Pending: run after the slice commit, from a fresh clone in the OS temp directory, following
-only the README (install, then the offline checks).
+Run on 2026-12-21 from a fresh clone of commit `2f3fd32` (`git clone --branch
+feat/phase5-deployment-delivery --single-branch .` into a `mktemp -d` directory outside the
+worktree, `/tmp/tmp.vQYtry6Ks4/repo`), following only the README:
+
+| Step | Exit | Observed result |
+| --- | ---: | --- |
+| Node | — | `v22.23.1` |
+| `git rev-parse HEAD` | — | `2f3fd32fcbccc7c93dcf78e59e789b3442cbde09` |
+| `pnpm install --frozen-lockfile` | 0 | lockfile up to date; `@biscuit-auth/biscuit-wasm 0.6.0` installed in 2.8 s (pnpm 12.21.0) |
+| `pnpm test` | 0 | tests 300, pass 300, fail 0, cancelled 0, skipped 0, todo 0 (14.40 s) |
+| `node scripts/conformance.mjs` | 0 | `OK: 42/42 checks passed` |
+| `node scripts/live-probes.mjs --self-test` | 0 | `OK: self-test 4/4 cases passed` |
+
+The clone directory was a session temp directory created for this check and is removed after
+recording. `CT-REPRO-01` passes from the committed state.
+
+## Native review
+
+`gentle_review` inspect → start → capture on this candidate (documentation only, selected lens
+`readability`): lineage `review-08b83c7fdf78c1d6`, risk tier `medium`, target
+`sha256:95db35e037c763e9302cc2cdbe3ef6de037951f6f8adc903bbaa53142538df91`, 357 changed lines,
+one reviewer run (`opencode-go/deepseek-v4.1-flash`, 83.8 s), outcome **approved**; authority
+acknowledged and burned. One advisory (non-blocking) finding `R2-001` (`readability`, WARNING):
+the `[G5]` row listed `IT-RCP-07` as a representative test id while the same README declares it
+an unresolved gap. The claim is quoted in `odd/tasks/phase5.md` L4; the row is corrected in the
+follow-up commit.
 
 ## Remaining, outside this slice
 
