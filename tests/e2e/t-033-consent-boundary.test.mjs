@@ -105,7 +105,7 @@ test("E2E-SCN-04: the consent surface shows destination and fields before anythi
   const card = innerOf(dom, /<div id="consent-card"[^>]*>/, "</div>");
   assert.ok(card, "the consent card is rendered");
   const cardText = textOf(card);
-  assert.ok(cardText.includes("localhost:8082"), "the consent card shows the destination host");
+  assert.ok(cardText.includes("agent-sovereignty-origin-b.pages.dev"), "the consent card shows the destination host");
   assert.ok(cardText.includes("move_date, household_size"), "the consent card shows the field names");
   assert.ok(cardText.includes("labels: internal"), "the consent card shows the label names");
   assert.ok(cardText.includes("decline"), "the consent card records the decline");
@@ -118,7 +118,7 @@ test("E2E-SCN-04: the consent surface shows destination and fields before anythi
   assert.equal(records.length, 1, "the turn stopped after the declined consent");
   assert.equal(attrFromTag(records[0].tag, "data-consent-answer"), "decline");
   const recordText = textOf(records[0].inner);
-  assert.ok(recordText.includes("destination localhost:8082"));
+  assert.ok(recordText.includes("destination agent-sovereignty-origin-b.pages.dev"));
   assert.ok(recordText.includes("fields: move_date, household_size"));
   assert.ok(recordText.includes("labels: internal"));
 

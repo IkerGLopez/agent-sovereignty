@@ -16,12 +16,12 @@ import { loadPolicyFromManifest } from "../../adapters/policy-source/index.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const FIXTURE_DIR = path.join(ROOT, "scenario", "fixtures");
 
-// The three origins of the relocation scenario (the fixed A→B→C path; origin A port 8181 follows
-// the convention of tests/integration/helpers/delegation-harness.mjs, B and C follow links.json).
+// The three deployed origins of the relocation scenario (the fixed A→B→C path; the three
+// Cloudflare Pages origins the shipped manifests, links and network files wire together).
 const ORIGINS = Object.freeze([
-  { key: "sovereign_wallet", dir: "origin-a", file: "origin-a-wallet.json", origin: "http://localhost:8181" },
-  { key: "relocation_service", dir: "origin-b", file: "origin-b-relocation.json", origin: "http://localhost:8082" },
-  { key: "transport_company", dir: "origin-c", file: "origin-c-transport.json", origin: "http://localhost:8083" },
+  { key: "sovereign_wallet", dir: "origin-a", file: "origin-a-wallet.json", origin: "https://agent-sovereignty-origin-a.pages.dev" },
+  { key: "relocation_service", dir: "origin-b", file: "origin-b-relocation.json", origin: "https://agent-sovereignty-origin-b.pages.dev" },
+  { key: "transport_company", dir: "origin-c", file: "origin-c-transport.json", origin: "https://agent-sovereignty-origin-c.pages.dev" },
 ]);
 
 const DOCUMENT_KEYS = Object.freeze(["originA", "originB", "originC", "policy"]);

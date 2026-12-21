@@ -2,7 +2,7 @@
   "version": 1,
   "networks": {
     "relocation_service": {
-      "transport": "http://localhost:8083/transport_company"
+      "transport": "https://agent-sovereignty-origin-c.pages.dev/transport_company"
     }
   }
 }

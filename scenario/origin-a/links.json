@@ -2,8 +2,8 @@
   "version": 1,
   "networks": {
     "sovereign_wallet": {
-      "relocation": "http://localhost:8082/relocation_service",
-      "transport": "http://localhost:8083/transport_company"
+      "relocation": "https://agent-sovereignty-origin-b.pages.dev/relocation_service",
+      "transport": "https://agent-sovereignty-origin-c.pages.dev/transport_company"
     }
   }
 }

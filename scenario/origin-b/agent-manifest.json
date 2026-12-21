@@ -24,7 +24,7 @@
     "fallback_model": "gpt-6-luna"
   },
   "allowed_peers": [
-    "http://localhost:8083"
+    "https://agent-sovereignty-origin-c.pages.dev"
   ],
   "peer_policy": {
     "mode": "closed",

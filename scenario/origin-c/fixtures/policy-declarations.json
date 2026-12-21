@@ -7,7 +7,7 @@
   "origins": {
     "sovereign_wallet": {
       "document": "origin-a-wallet.json",
-      "origin": "http://localhost:8181",
+      "origin": "https://agent-sovereignty-origin-a.pages.dev",
       "reads": {
         "action": "quote",
         "purpose": "local_answer",
@@ -30,8 +30,8 @@
         "action": "quote",
         "purpose": "relocation_quote",
         "destinations": {
-          "relocation_service": "http://localhost:8082",
-          "transport_company": "http://localhost:8083"
+          "relocation_service": "https://agent-sovereignty-origin-b.pages.dev",
+          "transport_company": "https://agent-sovereignty-origin-c.pages.dev"
         },
         "fields": {
           "full_name": { "decision": "deny", "reasonCode": "policy-deny" },
@@ -51,7 +51,7 @@
     },
     "relocation_service": {
       "document": "origin-b-relocation.json",
-      "origin": "http://localhost:8082",
+      "origin": "https://agent-sovereignty-origin-b.pages.dev",
       "reads": {
         "action": "quote",
         "purpose": "local_answer",
@@ -70,7 +70,7 @@
         "action": "quote",
         "purpose": "transport_quote",
         "destinations": {
-          "transport_company": "http://localhost:8083"
+          "transport_company": "https://agent-sovereignty-origin-c.pages.dev"
         },
         "fields": {
           "service_id": { "decision": "allow", "reasonCode": "policy-allow" },
@@ -86,7 +86,7 @@
       "forwards": {
         "action": "quote",
         "purpose": "transport_quote",
-        "to": "http://localhost:8083",
+        "to": "https://agent-sovereignty-origin-c.pages.dev",
         "fields": {
           "destination_city": { "decision": "allow", "reasonCode": "policy-allow" },
           "household_size": { "decision": "require_consent", "reasonCode": "policy-require-consent" }
@@ -95,7 +95,7 @@
     },
     "transport_company": {
       "document": "origin-c-transport.json",
-      "origin": "http://localhost:8083",
+      "origin": "https://agent-sovereignty-origin-c.pages.dev",
       "reads": {
         "action": "route",
         "purpose": "local_answer",

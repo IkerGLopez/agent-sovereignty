@@ -2,7 +2,7 @@
   "version": 1,
   "synthetic": true,
   "network": "transport_company",
-  "origin": "http://localhost:8083",
+  "origin": "https://agent-sovereignty-origin-c.pages.dev",
   "role": "transport_company",
   "note": "Origin C: the leaf transport peer. It publishes transport services and quotes and calls no further peer.",
   "fields": [

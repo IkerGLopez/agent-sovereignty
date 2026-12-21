@@ -185,8 +185,8 @@ test("the wallet view lists every field with its labels and renders no protected
 
 test("the single-turn plan covers every hop of the one turn with labels and the declared request shape", async () => {
   const { wallet, relocation, policyDeclarations, fixtureManifest } = await turnInputs();
-  const origin = "http://localhost:8181";
-  const peerOrigin = "http://localhost:8082";
+  const origin = "https://agent-sovereignty-origin-a.pages.dev";
+  const peerOrigin = "https://agent-sovereignty-origin-b.pages.dev";
   const plan = buildTurnPlan({
     wallet,
     relocation,
@@ -247,8 +247,8 @@ test("the inspector lists each hop of the one turn with its labels, decision and
     wallet,
     relocation,
     policyDeclarations,
-    origin: "http://localhost:8181",
-    peerOrigin: "http://localhost:8082",
+    origin: "https://agent-sovereignty-origin-a.pages.dev",
+    peerOrigin: "https://agent-sovereignty-origin-b.pages.dev",
     labelOrder: fixtureManifest.labelVocabulary,
   });
   const policy = loadPolicyFromManifest(siteManifest);

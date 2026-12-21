@@ -21,8 +21,8 @@
         "transport": {}
     },
     "link_labels": {
-        "http://localhost:8082/relocation_service": "Relocation Service",
-        "http://localhost:8083/transport_company": "Transport Company"
+        "https://agent-sovereignty-origin-b.pages.dev/relocation_service": "Relocation Service",
+        "https://agent-sovereignty-origin-c.pages.dev/transport_company": "Transport Company"
     },
     "commondefs": {
         "replacement_strings": {

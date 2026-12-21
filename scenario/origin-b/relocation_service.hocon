@@ -20,7 +20,7 @@
         "transport": {}
     },
     "link_labels": {
-        "http://localhost:8083/transport_company": "Transport Company"
+        "https://agent-sovereignty-origin-c.pages.dev/transport_company": "Transport Company"
     },
     "commondefs": {
         "replacement_strings": {

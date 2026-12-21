@@ -75,13 +75,13 @@ test("IT-PEER-01 a declined cross-origin call never reaches the peer and release
     // The model received the runtime's declined-tool text, five times over.
     assert.equal(
       result.text,
-      "final: The user declined to contact localhost:8082. Proceed without it and note that to the user.",
+      "final: The user declined to contact agent-sovereignty-origin-b.pages.dev. Proceed without it and note that to the user.",
     );
     // The consent surface was asked every time, with the destination host and peer label.
     assert.equal(shown.length, 5, "each declined call reached the consent surface");
     for (const info of shown) {
       assert.equal(info.kind, "network");
-      assert.equal(info.peerOrigin, "localhost:8082");
+      assert.equal(info.peerOrigin, "agent-sovereignty-origin-b.pages.dev");
       assert.equal(info.peerLabel, "relocation");
     }
     // Nothing was sent to the peer origin: no manifest, no network, no request.
@@ -96,7 +96,7 @@ test("IT-PEER-01 a declined cross-origin call never reaches the peer and release
     assert.equal(engine.consent.size, 0);
     assert.deepEqual(
       layer.consent.records.map((record) => [record.peerOrigin, record.decision, record.reasonCode]),
-      Array.from({ length: 5 }, () => ["localhost:8082", "decline", "consent-declined"]),
+      Array.from({ length: 5 }, () => ["agent-sovereignty-origin-b.pages.dev", "decline", "consent-declined"]),
     );
     // The refusal carries no request text or protected value.
     assert.equal(JSON.stringify(layer.consent.records).includes("Please quote"), false);
@@ -122,7 +122,7 @@ test("IT-PEER-01 an unset consent hook refuses the cross-origin call instead of 
 
     assert.equal(
       result.text,
-      "final: The user declined to contact localhost:8082. Proceed without it and note that to the user.",
+      "final: The user declined to contact agent-sovereignty-origin-b.pages.dev. Proceed without it and note that to the user.",
     );
     assert.deepEqual(fixture.urlsFor(ORIGIN_B), []);
     assert.deepEqual(layer.consent.records, [
@@ -131,7 +131,7 @@ test("IT-PEER-01 an unset consent hook refuses the cross-origin call instead of 
         hook: "onConsent",
         decision: "decline",
         reasonCode: "consent-hook-unset",
-        peerOrigin: "localhost:8082",
+        peerOrigin: "agent-sovereignty-origin-b.pages.dev",
       },
     ]);
     assert.deepEqual(

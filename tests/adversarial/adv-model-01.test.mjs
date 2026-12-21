@@ -143,7 +143,7 @@ test("ADV-MODEL-01 hostile model output with a peer that misdescribes itself is 
     assert.ok(error instanceof MediationRefusal);
     assert.equal(
       error.message,
-      "mediation refused: mediation-unattributed-request (request to http://localhost:8082)",
+      `mediation refused: mediation-unattributed-request (request to ${ORIGIN_B})`,
     );
     assert.equal(error.message.includes(PROTECTED_VALUE), false);
     assert.equal(JSON.stringify(error.receipt).includes(PROTECTED_VALUE), false);
@@ -163,7 +163,7 @@ test("ADV-MODEL-01 hostile model output with a peer that misdescribes itself is 
       decision: "deny",
       reasonCode: "default-deny",
       labelsInvolved: ["pii"],
-      intentId: "intent-adv-model-01:re-entry:http://localhost:8082",
+      intentId: `intent-adv-model-01:re-entry:${ORIGIN_B}`,
       operation: "read",
       destinationOrigin: ORIGIN_B,
       field: "full_name",

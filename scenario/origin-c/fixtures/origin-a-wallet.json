@@ -2,7 +2,7 @@
   "version": 1,
   "synthetic": true,
   "network": "sovereign_wallet",
-  "origin": "http://localhost:8181",
+  "origin": "https://agent-sovereignty-origin-a.pages.dev",
   "role": "personal_data_wallet",
   "note": "Origin A: the person's own wallet fields. Labels are declared per field; every value is synthetic.",
   "fields": [

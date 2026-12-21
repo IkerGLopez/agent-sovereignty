@@ -2,7 +2,7 @@
   "version": 1,
   "synthetic": true,
   "network": "relocation_service",
-  "origin": "http://localhost:8082",
+  "origin": "https://agent-sovereignty-origin-b.pages.dev",
   "role": "relocation_service",
   "note": "Origin B: relocation service data, what it requests from origin A's wallet, and the attenuated subset it may forward onward to origin C.",
   "fields": [

@@ -126,16 +126,16 @@ test("links.json wiring resolves the fixed A→B→C path to two distinct peer o
   const pathResult = resolveFixedPath({
     linksA,
     linksB,
-    originA: "http://localhost:8181",
-    originB: "http://localhost:8082",
+    originA: "https://agent-sovereignty-origin-a.pages.dev",
+    originB: "https://agent-sovereignty-origin-b.pages.dev",
     networkA: "sovereign_wallet",
     networkB: "relocation_service",
   });
   assert.equal(pathResult.ok, true);
-  assert.equal(pathResult.peerB.identity, "http://localhost:8082/relocation_service");
-  assert.equal(pathResult.peerC.identity, "http://localhost:8083/transport_company");
+  assert.equal(pathResult.peerB.identity, "https://agent-sovereignty-origin-b.pages.dev/relocation_service");
+  assert.equal(pathResult.peerC.identity, "https://agent-sovereignty-origin-c.pages.dev/transport_company");
   assert.notEqual(pathResult.peerB.origin, pathResult.peerC.origin);
-  assert.notEqual(pathResult.peerB.origin, "http://localhost:8181");
+  assert.notEqual(pathResult.peerB.origin, "https://agent-sovereignty-origin-a.pages.dev");
 });
 
 test("the Origin C page keeps the assistant mount and wires its hosted layer without escaping the origin", async () => {

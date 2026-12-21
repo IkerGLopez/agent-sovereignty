@@ -39,7 +39,10 @@ test("Origin B declares the single serverless MCP tool in its manifest and deriv
   const network = await readJson(path.join(ORIGIN_B, "relocation_service.network.json"));
   const links = await readJson(path.join(ORIGIN_B, "links.json"));
   assert.equal(links.version, 1);
-  assert.equal(links.networks.relocation_service.transport, "http://localhost:8083/transport_company");
+  assert.equal(
+    links.networks.relocation_service.transport,
+    "https://agent-sovereignty-origin-c.pages.dev/transport_company",
+  );
   assert.ok(network.tools?.some((agent) => agent.name === "relocation_front"));
   assert.equal(network.metadata.description, manifest.networks[0].description);
   assert.equal(MCP_TOOL.name, MCP_TOOL_NAME, "one tool schema, name fixed");

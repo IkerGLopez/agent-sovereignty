@@ -13,9 +13,9 @@ import { Engine, ROOT, rejectionOf, sseResponse } from "./mediation-harness.mjs"
 
 export { Engine, ROOT, rejectionOf };
 
-export const ORIGIN_A = "http://localhost:8181";
-export const ORIGIN_B = "http://localhost:8082";
-export const ORIGIN_C = "http://localhost:8083";
+export const ORIGIN_A = "https://agent-sovereignty-origin-a.pages.dev";
+export const ORIGIN_B = "https://agent-sovereignty-origin-b.pages.dev";
+export const ORIGIN_C = "https://agent-sovereignty-origin-c.pages.dev";
 
 export const NETWORK_A = "sovereign_wallet";
 export const NETWORK_B = "relocation_service";

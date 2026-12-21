@@ -26,6 +26,7 @@ import { manifestAllowsPeer } from "../../vendor/runtime/engine.js";
 
 const LLM_ORIGIN = new URL(LLM_URL).origin;
 const DENIED_ORIGIN = "http://localhost:8099";
+const ORIGIN_B_HOST = new URL(ORIGIN_B).host;
 const DESTINATIONS = Object.freeze([
   Object.freeze({ destinationOrigin: ORIGIN_A, action: "resolve-top", purpose: "compose" }),
   Object.freeze({ destinationOrigin: LLM_ORIGIN, action: "infer", purpose: "compose" }),
@@ -126,7 +127,7 @@ test("IT-PEER-02 an origin named in peer_policy.deny_origins is refused even in 
 
     assert.match(
       result.text,
-      /Error from tool 'relocation': Policy: localhost:8082 is not in sovereign_wallet's allowed_peers; refusing to contact it\./,
+      new RegExp(`Error from tool 'relocation': Policy: ${ORIGIN_B_HOST.replace(/\./g, "\\.")} is not in sovereign_wallet's allowed_peers; refusing to contact it\\.`),
     );
     assert.deepEqual(fixture.urlsFor(ORIGIN_B), [], "the denied origin produced zero fetches");
   } finally {
@@ -155,7 +156,9 @@ test("IT-PEER-02 the leaf Origin C allows no peer and refuses an outbound call f
     assert.ok(error instanceof Error, "resolveRemote refuses the denied origin");
     assert.match(
       error.message,
-      new RegExp(`Policy: localhost:8082 is not in ${NETWORK_C}'s allowed_peers; refusing to contact it\\.`),
+      new RegExp(
+        `Policy: ${ORIGIN_B_HOST.replace(/\./g, "\\.")} is not in ${NETWORK_C}'s allowed_peers; refusing to contact it\\.`,
+      ),
     );
     assert.deepEqual(fixture.urlsFor(ORIGIN_B), [], "Origin B was never contacted");
   } finally {

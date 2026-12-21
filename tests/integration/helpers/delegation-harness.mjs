@@ -4,11 +4,11 @@
 // the vendored, unmodified reference runtime `Engine`, the repository root and the rejection
 // helper, and adds the three origins of the fixed A→B→C path:
 //
-//   http://localhost:8181  origin A (network `sovereign_wallet`): links.json symbolic refs
-//                          `relocation` -> B and `transport` -> C (scenario/origin-a/links.json)
-//   http://localhost:8082  origin B (network `relocation_service`): `transport` -> C
-//                          (scenario/origin-b/links.json)
-//   http://localhost:8083  origin C (network `transport_company`): the leaf peer
+//   https://agent-sovereignty-origin-a.pages.dev  origin A (network `sovereign_wallet`): links.json
+//                          symbolic refs `relocation` -> B and `transport` -> C (scenario/origin-a/links.json)
+//   https://agent-sovereignty-origin-b.pages.dev  origin B (network `relocation_service`):
+//                          `transport` -> C (scenario/origin-b/links.json)
+//   https://agent-sovereignty-origin-c.pages.dev  origin C (network `transport_company`): the leaf peer
 //
 // The `links.json` documents are the shipped scenario documents, read from disk and served
 // unmodified, so the path under test is the repository's real fixed A→B→C path. The loader
@@ -21,9 +21,9 @@ import { Engine, ROOT, hashTree, rejectionOf } from "./mediation-harness.mjs";
 
 export { Engine, ROOT, hashTree, rejectionOf };
 
-export const ORIGIN_A = "http://localhost:8181";
-export const ORIGIN_B = "http://localhost:8082";
-export const ORIGIN_C = "http://localhost:8083";
+export const ORIGIN_A = "https://agent-sovereignty-origin-a.pages.dev";
+export const ORIGIN_B = "https://agent-sovereignty-origin-b.pages.dev";
+export const ORIGIN_C = "https://agent-sovereignty-origin-c.pages.dev";
 
 export const NETWORK_A = "sovereign_wallet";
 export const NETWORK_B = "relocation_service";

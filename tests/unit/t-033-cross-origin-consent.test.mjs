@@ -32,8 +32,8 @@ async function boundaryPlan() {
     wallet,
     relocation,
     policyDeclarations,
-    origin: "http://localhost:8181",
-    peerOrigin: "http://localhost:8082",
+    origin: "https://agent-sovereignty-origin-a.pages.dev",
+    peerOrigin: "https://agent-sovereignty-origin-b.pages.dev",
     labelOrder: manifest.labelVocabulary,
   });
   return buildConsentBoundaryPlan(plan);
@@ -48,7 +48,7 @@ test("the cross-origin consent boundary plan carries the destination, field name
     "consent-requiring share hops come first, then the other share hops of the turn",
   );
   const internal = hops[0];
-  assert.equal(internal.destinationOrigin, "http://localhost:8082");
+  assert.equal(internal.destinationOrigin, "https://agent-sovereignty-origin-b.pages.dev");
   assert.deepEqual([...internal.fields], ["move_date", "household_size"]);
   assert.deepEqual([...internal.labels], ["internal"]);
   const serialised = JSON.stringify(hops);
@@ -82,7 +82,7 @@ test("a declined boundary stops the turn, sends nothing and releases the remote 
   assert.equal(sent.length, 0, "nothing was sent after the refusal");
   assert.equal(asked.length, 1, "the turn stopped at the declined hop; the next hop was never asked");
   assert.equal(asked[0].kind, "network");
-  assert.equal(asked[0].peerOrigin, "localhost:8082");
+  assert.equal(asked[0].peerOrigin, "agent-sovereignty-origin-b.pages.dev");
   assert.equal(composition.remoteCalls, 0, "the decline released the remote call budget");
   assert.equal(composition.peerCalls.size, 0, "the decline released the per-peer budget");
   assert.equal(result.sentCount, 0);
@@ -90,8 +90,8 @@ test("a declined boundary stops the turn, sends nothing and releases the remote 
   assert.deepEqual(result.records, [
     {
       hopId: "share:internal",
-      destination: "http://localhost:8082",
-      peerOrigin: "localhost:8082",
+      destination: "https://agent-sovereignty-origin-b.pages.dev",
+      peerOrigin: "agent-sovereignty-origin-b.pages.dev",
       fields: "move_date, household_size",
       labels: "internal",
       answer: "decline",
@@ -122,7 +122,7 @@ test("an allowed boundary shows consent before sending and keeps the budget char
     composition,
     requestConsent: async (info) => {
       events.push("consent-requested");
-      assert.equal(info.peerOrigin, "localhost:8082");
+      assert.equal(info.peerOrigin, "agent-sovereignty-origin-b.pages.dev");
       return "allow";
     },
     send: async (hop) => {
