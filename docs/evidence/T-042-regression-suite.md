@@ -11,8 +11,8 @@ Branch: `feat/phase4-evaluation`. Nothing was committed.
 | --- | --- |
 | `package.json` | Added `scripts`: `test` (offline suite: unit + integration + property + contract + adversarial), `test:e2e` (browser/model-dependent E2E, separate), `test:guarantee-matrix` (the matrix gate test on its own). No dependency added. |
 | `scripts/guarantee-matrix.json` | The populated matrix: the nine `[G1]`–`[G9]` rows and the five mandatory test blocks of `[CONST §4]` from plan 6.8.8, the positive/negative evidence map from plan §6.6.4, the three documented traceability gaps of 6.8.8, and per-id resolution notes. |
-| `scripts/guarantee-matrix.mjs` | Data loader, test-id index (`buildTestIndex`), the check function (`checkMatrix`), the report formatter and a CLI (`node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]`, exit 0/1). |
-| `tests/contract/guarantee-matrix.test.mjs` | `GUARANTEE-MATRIX-01` gate (8 tests) plus one entrypoint/CI guard for `CT-SUITE-01` and D-T042-CI. |
+| `scripts/guarantee-matrix.mjs` | Data loader, test-id index (`buildTestIndex`), the check function (`checkMatrix`), the report formatter and a CLI (`node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]`, exit 0/1, exit 2 on unreadable inputs). Since the Phase 4 follow-ups (`docs/evidence/review-followups-1.md`) an id resolves only from a test declaration name, the index is required, and resolution is gated by `expectedUnresolvedTestIds`. |
+| `tests/contract/guarantee-matrix.test.mjs` | `GUARANTEE-MATRIX-01` gate (14 tests) plus one entrypoint/CI guard for `CT-SUITE-01` and D-T042-CI (15 in total). |
 | `tests/contract/guarantee-matrix-fixtures/*.json` | Three sabotaged matrices proving the gate fails: missing task, missing test, missing negative evidence. |
 | `.github/workflows/ci.yml` | One workflow per the owner note and D-T042-CI (risk item 5 — `delivery or environment`). |
 | `docs/evidence/T-042-regression-suite.md` | This evidence record. |
@@ -39,8 +39,8 @@ tree of this task.
 | `node --test tests/contract/guarantee-matrix.test.mjs` **before** the module and matrix existed (RED) | exit **1**: `ERR_MODULE_NOT_FOUND: Cannot find module .../scripts/guarantee-matrix.mjs` |
 | `pnpm test` | exit **0**: `# tests 289`, `# pass 289`, `# fail 0`, `# skipped 0`, duration 34.5 s |
 | per-level counts under the same globs | `tests/unit` 143 pass / 0 fail; `tests/integration` 113 / 0; `tests/property` 15 / 0; `tests/contract` 11 / 0; `tests/adversarial` 7 / 0 (143+113+15+11+7 = 289) |
-| `pnpm run test:guarantee-matrix` | exit **0**: `# tests 8`, `# pass 8`, `# fail 0` |
-| `node scripts/guarantee-matrix.mjs` | exit **0**: `OK: 9 guarantee rows, 5 mandatory blocks, 0 failures, 8 unresolved test ids, 8 polarity discrepancies, 3 documented gaps` |
+| `pnpm run test:guarantee-matrix` | exit **0**: `# tests 8`, `# pass 8`, `# fail 0` (before the Phase 4 follow-ups; 15 tests now, `docs/evidence/review-followups-1.md`) |
+| `node scripts/guarantee-matrix.mjs` | exit **0**: `OK: 9 guarantee rows, 5 mandatory blocks, 0 failures, 10 unresolved test ids, 8 polarity discrepancies, 3 documented gaps` (10 after the S1 declaration-name resolution; 8 at the time of T-042) |
 | `node scripts/guarantee-matrix.mjs --matrix tests/contract/guarantee-matrix-fixtures/sabotage-missing-test.json` | exit **1**: `FAIL [G2] ROW_TESTS_MISSING`, `FAIL CONST4-ADAPTERS ROW_TESTS_MISSING`, `FAILED: 1 guarantee rows, 1 mandatory blocks, 2 failures, ...` |
 | `node scripts/conformance.mjs` | exit **0**: `OK: 42/42 checks passed` |
 | `node scripts/live-probes.mjs --self-test` | exit **0**: `OK: self-test 4/4 cases passed` |
@@ -85,15 +85,24 @@ Mandatory test blocks of `[CONST §4]` (all five present, each with tasks and te
 
 ## Gaps reported by the gate (not hidden, not counted as passes)
 
-1. **Unresolved test ids — 8.** Ids named by the plan matrix with no test file in the repository
-   names them (each printed with its row and a resolution note):
-   `E2E-SCN-05` (S-r: runs at integration level under IT-MED-03), `IT-FLOW-01` (S-r carrier of
-   E2E-SCN-02; `tests/integration/choke-02.test.mjs` names E2E-SCN-02 directly), `IT-RCP-04`
+1. **Unresolved test ids — 10.** Ids named by the plan matrix with no test declaration in the
+   repository naming them (each printed with its row and a resolution note, and each declared in
+   `expectedUnresolvedTestIds` since the S1 follow-up, `docs/evidence/review-followups-1.md`):
+   `E2E-SCN-02` (the flow is exercised at integration level by `IT-CHOKE-02`;
+   `tests/integration/choke-02.test.mjs` names `E2E-SCN-02` only in a comment), `E2E-SCN-05` (S-r:
+   runs at integration level under IT-MED-03), `IT-FLOW-01` (S-r carrier of E2E-SCN-02;
+   `tests/integration/choke-02.test.mjs` names E2E-SCN-02 directly), `IT-RCP-04`
    (independent receipt verification exercised by UT-RCP-01), `IT-RCP-07` (no other test names it),
    `IT-REV-03` (offline chain verification exercised by IT-CRY-03), `IT-REV-05` (fail-closed
    unknown status exercised by UT-REV-04 and UT-REV-08), `SEC-OBS-03` (error-path sanitisation in
    SEC-OBS-01 and `tests/adversarial/adv-model-01.test.mjs`), `SEC-LLM-06` (documentation only:
-   `docs/threat-model.md`, `docs/evidence/T-025-llm-guard.md`).
+   `docs/threat-model.md`, `docs/evidence/T-025-llm-guard.md`), `UT-FC-01` (the fail-closed unit
+   behaviour is exercised by `tests/unit/fc-01.test.mjs`, which names `UT-FC-01` only in its
+   catalogue comment). `E2E-SCN-02` and `UT-FC-01` were resolved before only because their files
+   mentioned the id in a comment; they are reported gaps now, never hidden.
+   Three resolved ids (`E2E-SCN-01`, `E2E-SCN-06`, `SEC-OBS-02`) now resolve only to the browser
+   E2E suite, because the unit files named them in comments only; they are reported under
+   `Resolved only to the browser E2E suite` and are not run by `pnpm test`.
 2. **Polarity discrepancies — 8** between the plan's own §6.6.4 positive/negative map and the
    §6.8.8 test list: `[G3]` IT-MED-01 (negative in §6.6.4, absent from the §6.8.8 test list);
    `[G3]` UT-DEC-01, `[G8]` IT-MED-01…05 and `[G9]` SEC-LLM-05 (listed in §6.8.8 with no

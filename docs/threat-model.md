@@ -108,15 +108,18 @@ claim it bounds.
 - Demonstrated? **demonstrated**. Positive: `E2E-SCN-01` (`tests/e2e/t-034-end-to-end.test.mjs`,
   `tests/e2e/t-031-origin-a-inspector.test.mjs`; observed browser runs recorded in
   `docs/evidence/T-031-origin-a-inspector.md`, `docs/evidence/T-034-end-to-end.md`, 2/2 and
-  6/6 exit 0; the id is also asserted in `tests/unit/t-030-scenario-fixtures.test.mjs`,
-  `tests/unit/t-031-origin-a-page.test.mjs`, `tests/unit/t-034-e2e-wiring.test.mjs`). Negative:
-  `E2E-SCN-02` (`tests/integration/choke-02.test.mjs`), `ADV-PEER-01`
+  6/6 exit 0; under declaration-name resolution the id resolves only to the browser E2E suite —
+  `tests/unit/t-030-scenario-fixtures.test.mjs`, `tests/unit/t-031-origin-a-page.test.mjs` and
+  `tests/unit/t-034-e2e-wiring.test.mjs` name it in comments only). Negative:
+  `ADV-PEER-01`
   (`tests/adversarial/adv-peer-01.test.mjs`, `tests/integration/att-adapter.test.mjs`),
   `IT-CRY-10` (`tests/integration/cry-10.test.mjs`,
   `tests/integration/t-035-cry-10-mcp-write.test.mjs`), observed in `pnpm test` and
-  `docs/evidence/T-035-session-certificate.md`, `docs/evidence/T-040-adversarial.md`. Gap:
+  `docs/evidence/T-035-session-certificate.md`, `docs/evidence/T-040-adversarial.md`. Gaps:
   `IT-FLOW-01` is unresolved in the matrix (no test file names it; S-r makes `E2E-SCN-02` its
-  integration-level carrier). Scope: disclosure across origin boundaries inside the mediation
+  integration-level carrier) and `E2E-SCN-02` is unresolved too (the flow is exercised at
+  integration level by `IT-CHOKE-02` in `tests/integration/choke-02.test.mjs`, which names
+  `E2E-SCN-02` only in a comment). Scope: disclosure across origin boundaries inside the mediation
   perimeter only; the limits above remain.
 
 ### `[G2]` Monotonic attenuation of delegated authority
@@ -235,11 +238,12 @@ claim it bounds.
   covert signalling by placeholder choice, history accumulation, template framing at the render
   sink), `[L6]` (public artifacts), `[L12]` (a value in a prompt is disclosed to the provider).
 - Demonstrated? **demonstrated**, with a named test-id gap. Positive: `SEC-OBS-01`
-  (`tests/unit/observability.test.mjs`). Negative: `SEC-OBS-02`
-  (`tests/unit/t-031-origin-a-page.test.mjs`; browser DOM snapshots in
-  `tests/e2e/t-031-origin-a-inspector.test.mjs` and `tests/e2e/t-034-end-to-end.test.mjs`,
+  (`tests/unit/observability.test.mjs`). Negative: `SEC-OBS-02` resolves only to the browser E2E
+  suite (`tests/e2e/t-031-origin-a-inspector.test.mjs`, `tests/e2e/t-034-end-to-end.test.mjs`,
   observed in `docs/evidence/T-031-origin-a-inspector.md` and
-  `docs/evidence/T-034-end-to-end.md`), `SEC-LLM-05` (`tests/unit/sec-llm-05.test.mjs`);
+  `docs/evidence/T-034-end-to-end.md`; the unit file `tests/unit/t-031-origin-a-page.test.mjs`
+  exercises the DOM-snapshot claim but names `SEC-OBS-02` only in a comment), `SEC-LLM-05`
+  (`tests/unit/sec-llm-05.test.mjs`);
   `SEC-OBS-03` is unresolved in the matrix (error-path sanitisation assertions live in
   `SEC-OBS-01` and `tests/adversarial/adv-model-01.test.mjs`, recorded in
   `docs/evidence/T-040-adversarial.md`). Observed in `pnpm test`,
@@ -265,7 +269,7 @@ claim it bounds.
 - Demonstrated? **demonstrated**, with polarity discrepancies named. Positive: `IT-CHOKE-01`
   (`tests/integration/choke-01.test.mjs`), `IT-CHOKE-02`
   (`tests/integration/choke-02.test.mjs`). Negative: `IT-FC-02`
-  (`tests/integration/fc-02.test.mjs`), `UT-FC-01` (`tests/unit/fc-01.test.mjs`), `IT-MED-06`
+  (`tests/integration/fc-02.test.mjs`), `IT-MED-06`
   (`tests/integration/med-06.test.mjs`), `IT-MED-07` (`tests/integration/med-07.test.mjs`),
   `IT-MED-08` (`tests/integration/med-08.test.mjs`), `IT-MED-09`
   (`tests/integration/med-09.test.mjs`). Observed in `pnpm test`,
@@ -274,8 +278,10 @@ claim it bounds.
   (polarity discrepancies reported by `GUARANTEE-MATRIX-01`): `IT-MED-01`, `IT-MED-02`,
   `IT-MED-03`, `IT-MED-04`, `IT-MED-05` are in the §6.8.8 test list with no positive/negative
   polarity in §6.6.4 (all exist in `tests/integration/med-01.test.mjs` … `med-05.test.mjs` and
-  pass). Scope: inside the mediation perimeter; limits above remain (`[L2]`, `[L5]`, `[L11]`,
-  `[L17]`/`[L9]`, `[L18]`, `[L19]`, `[L20]`).
+  pass). `UT-FC-01` is unresolved in the matrix: `tests/unit/fc-01.test.mjs` exercises the
+  fail-closed unit behaviour but names `UT-FC-01` only in its catalogue comment. Scope: inside the
+  mediation perimeter; limits above remain (`[L2]`, `[L5]`, `[L11]`, `[L17]`/`[L9]`, `[L18]`,
+  `[L19]`, `[L20]`).
 
 ### `[G9]` Explicit secrecy of labelled values in the model context
 

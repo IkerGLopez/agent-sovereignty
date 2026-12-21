@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Agent Sovereignty hackathon project — Phase 0 spikes and conformance scripts",
+  "packageManager": "pnpm@12.21.0",
   "scripts": {
     "test": "node --test \"tests/unit/**/*.test.mjs\" \"tests/integration/**/*.test.mjs\" \"tests/property/**/*.test.mjs\" \"tests/contract/**/*.test.mjs\" \"tests/adversarial/**/*.test.mjs\"",
     "test:e2e": "node --test \"tests/e2e/**/*.test.mjs\"",

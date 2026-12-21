@@ -7,17 +7,23 @@
 //
 // The matrix data lives in scripts/guarantee-matrix.json. This module exports the check function
 // used by tests/contract/guarantee-matrix.test.mjs (`GUARANTEE-MATRIX-01`) and prints the same
-// report as a CLI. Exit code 0 when no row lacks a task or a test (and SEC-11 polarity holds),
-// 1 otherwise. Unresolved test ids and the documented traceability gaps of §6.8.8 are always
-// reported, never hidden and never counted as passes.
+// report as a CLI. Exit code 0 when no row lacks a task or a test, SEC-11 polarity holds and
+// test-id resolution matches the matrix's declared gaps; 1 when the check fails; 2 when the
+// invocation or its inputs cannot be read (usage error, missing or invalid matrix file, missing
+// root, unreadable test directory, zero test files). Unresolved test ids and the documented
+// traceability gaps of §6.8.8 are always reported, never hidden and never counted as passes.
 //
 // The check validates the rows it is given; that the committed matrix carries exactly the nine
 // [G1]-[G9] rows and the five mandatory blocks of [CONST §4] is asserted by the contract test.
-// Test-id resolution: a concrete id is resolved when at least one `*.test.mjs` file under
-// tests/{unit,integration,property,contract,adversarial,e2e} mentions it; a wildcard pattern
-// resolves to the discovered ids matching it. Anything not resolved is reported as a gap.
+// Test-id resolution: a concrete id is resolved only when it appears inside a test declaration
+// name of a `*.test.mjs` file under tests/{unit,integration,property,contract,adversarial,e2e} —
+// the name literal of a `test(...)`/`it(...)`/`describe(...)` declaration or an exported
+// suite/test declaration — never on a comment-only or prose-only mention. A wildcard pattern
+// resolves to the discovered ids matching it. Anything not resolved is reported as a gap, and the
+// matrix declares the unresolved concrete ids it expects (`expectedUnresolvedTestIds`): an
+// undeclared unresolved id and a declared id that now resolves are both failures.
 
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -54,12 +60,160 @@ const isNonEmptyString = (value) => typeof value === "string" && value.trim().le
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const listIds = (value) => asArray(value).filter(isNonEmptyString);
 
+/** An unreadable or malformed gate input: the CLI reports it cleanly and exits 2. */
+export class MatrixInputError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "MatrixInputError";
+  }
+}
+
+const USAGE = "Usage: node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]";
+
+/**
+ * Replace every JavaScript comment with spaces, keeping string literals (and their escapes, and
+ * line breaks) intact, so that text inside a comment can never be mistaken for code.
+ */
+function stripComments(source) {
+  let out = "";
+  let i = 0;
+  const n = source.length;
+  while (i < n) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === "/" && next === "/") {
+      while (i < n && source[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < n && !(source[i] === "*" && source[i + 1] === "/")) {
+        if (source[i] === "\n") out += "\n";
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      out += ch;
+      i++;
+      while (i < n) {
+        const c = source[i];
+        out += c;
+        if (c === "\\") {
+          out += source[i + 1] ?? "";
+          i += 2;
+          continue;
+        }
+        i++;
+        if (c === quote) break;
+        if (c === "\n" && quote !== "`") break;
+      }
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+// The name literal of a `test(...)`, `it(...)` or `describe(...)` declaration (any `.<variant>`).
+const DECLARATION_NAME_RE =
+  /(?<![\w.$])(?:test|it|describe)(?:\.[A-Za-z]+)?\s*\(\s*(?:"((?:[^"\\\r\n]|\\.)*)"|'((?:[^'\\\r\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/g;
+const EXPORT_START_RE = /\bexport\s+(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*/g;
+const DESCRIPTOR_ID_RE =
+  /\b(?:id|name)\s*:\s*(?:"((?:[^"\\\r\n]|\\.)*)"|'((?:[^'\\\r\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/g;
+const STRING_LITERAL_RE = /^("((?:[^"\\\r\n]|\\.)*)"|'((?:[^'\\\r\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/;
+
+/** End offset of the expression or statement that starts at `start` (bracket-balanced). */
+function expressionEnd(source, start) {
+  let depth = 0;
+  let quote = null;
+  let i = start;
+  while (i < source.length) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      i++;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") {
+      depth++;
+      i++;
+      continue;
+    }
+    if (ch === ")" || ch === "]" || ch === "}") {
+      depth--;
+      i++;
+      if (depth <= 0) return i;
+      continue;
+    }
+    if ((ch === "\n" || ch === ";") && depth === 0) return i;
+    i++;
+  }
+  return source.length;
+}
+
+/** The declared names of exported suite/test declarations (`export const X = ...`). */
+function exportedDeclarationTexts(source) {
+  const texts = [];
+  EXPORT_START_RE.lastIndex = 0;
+  let match;
+  while ((match = EXPORT_START_RE.exec(source)) !== null) {
+    const start = match.index + match[0].length;
+    const rhs = source.slice(start, expressionEnd(source, start)).trim();
+    if (!rhs) continue;
+    if (rhs.startsWith("{") || rhs.startsWith("[")) {
+      DESCRIPTOR_ID_RE.lastIndex = 0;
+      let descriptor;
+      while ((descriptor = DESCRIPTOR_ID_RE.exec(rhs)) !== null) {
+        const text = descriptor[1] ?? descriptor[2] ?? descriptor[3] ?? "";
+        if (isNonEmptyString(text)) texts.push(text);
+      }
+    } else {
+      const literal = rhs.match(STRING_LITERAL_RE);
+      const text = literal ? (literal[2] ?? literal[3] ?? literal[4] ?? "") : "";
+      if (isNonEmptyString(text)) texts.push(text);
+    }
+  }
+  return texts;
+}
+
+/**
+ * Every declared test or suite name in a test file's source: the name literal of each
+ * `test(...)`/`it(...)`/`describe(...)` declaration and of each exported suite/test declaration.
+ * Comments are stripped first, so a comment-only or prose-only mention names nothing.
+ */
+export function extractDeclaredTestNames(source) {
+  const code = stripComments(source);
+  const names = [];
+  DECLARATION_NAME_RE.lastIndex = 0;
+  let match;
+  while ((match = DECLARATION_NAME_RE.exec(code)) !== null) {
+    const name = match[1] ?? match[2] ?? match[3] ?? "";
+    if (isNonEmptyString(name)) names.push(name);
+  }
+  names.push(...exportedDeclarationTexts(code));
+  return names;
+}
+
 async function walkTestFiles(dir, out) {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return out;
+  } catch (error) {
+    if (error?.code === "ENOENT") return out; // a test level this repository does not carry
+    throw new MatrixInputError(`cannot read test directory ${dir}: ${error?.code ?? error?.message ?? error}`);
   }
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const full = path.join(dir, entry.name);
@@ -72,36 +226,78 @@ async function walkTestFiles(dir, out) {
   return out;
 }
 
-/** Index every test id mentioned by a `*.test.mjs` file under the repository's test levels. */
+/**
+ * Index every test id declared by a `*.test.mjs` file under the repository's test levels: an id
+ * is indexed only when it appears in a test declaration name (see extractDeclaredTestNames).
+ * A missing root, an unreadable test directory or a root with zero test files throws
+ * MatrixInputError instead of yielding an empty index that would turn the gate green.
+ */
 export async function buildTestIndex(root = ROOT) {
+  let rootStat;
+  try {
+    rootStat = await stat(root);
+  } catch (error) {
+    throw new MatrixInputError(
+      `root directory is missing or unreadable: ${root} (${error?.code ?? error?.message ?? error})`,
+    );
+  }
+  if (!rootStat.isDirectory()) {
+    throw new MatrixInputError(`root is not a directory: ${root}`);
+  }
   const files = [];
   for (const level of TEST_DIRS) {
     const dir = path.join(root, "tests", level);
     for (const file of await walkTestFiles(dir, [])) {
       const relative = path.relative(root, file).split(path.sep).join("/");
       if (relative === SELF_TEST_FILE) continue;
-      files.push({ file, level });
+      files.push(file);
     }
+  }
+  if (files.length === 0) {
+    throw new MatrixInputError(
+      `no *.test.mjs files under ${path.join(root, "tests")} for the levels ${TEST_DIRS.join(", ")}`,
+    );
   }
   const ids = new Map();
-  for (const { file, level } of files) {
-    const text = await readFile(file, "utf8");
+  for (const file of files) {
     const relative = path.relative(root, file).split(path.sep).join("/");
-    for (const match of text.matchAll(TEST_ID_RE)) {
-      const id = match[0];
-      if (!ids.has(id)) ids.set(id, []);
-      const entry = ids.get(id);
-      if (!entry.includes(relative)) entry.push(relative);
+    let text;
+    try {
+      text = await readFile(file, "utf8");
+    } catch (error) {
+      throw new MatrixInputError(`cannot read test file ${file}: ${error?.code ?? error?.message ?? error}`);
     }
-    void level;
+    for (const name of extractDeclaredTestNames(text)) {
+      for (const match of name.matchAll(TEST_ID_RE)) {
+        const id = match[0];
+        if (!ids.has(id)) ids.set(id, []);
+        const entry = ids.get(id);
+        if (!entry.includes(relative)) entry.push(relative);
+      }
+    }
   }
   for (const entry of ids.values()) entry.sort();
-  return { ids, files: files.map(({ file }) => path.relative(root, file).split(path.sep).join("/")) };
+  return { ids, files: files.map((file) => path.relative(root, file).split(path.sep).join("/")) };
 }
 
-/** Read and parse a matrix JSON file. */
+/** Read and parse a matrix JSON file; an unreadable or invalid file throws MatrixInputError. */
 export async function loadMatrix(file = DEFAULT_MATRIX) {
-  return JSON.parse(await readFile(file, "utf8"));
+  let text;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    throw new MatrixInputError(`cannot read matrix file ${file}: ${error?.code ?? error?.message ?? error}`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new MatrixInputError(`matrix file ${file} is not valid JSON: ${error?.message ?? error}`);
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new MatrixInputError(`matrix file ${file} must contain a JSON object`);
+  }
+  return parsed;
 }
 
 function patternToRegExp(pattern) {
@@ -216,17 +412,38 @@ function validateDocumentedGaps(documentedGaps, failures) {
   return out;
 }
 
+/** Return a usable test index or record INDEX_MISSING; never scan the repository implicitly. */
+function requireTestIndex(index, failures) {
+  const valid =
+    index &&
+    typeof index === "object" &&
+    index.ids instanceof Map &&
+    Array.isArray(index.files);
+  if (valid) return index;
+  failures.push({
+    code: "INDEX_MISSING",
+    rowId: "(index)",
+    message:
+      "checkMatrix requires options.index from buildTestIndex(root): the repository is not scanned implicitly and a missing index cannot pass the gate",
+  });
+  return { ids: new Map(), files: [] };
+}
+
 /**
- * Check a matrix object. `options.index` is the test index from buildTestIndex(); when omitted the
- * repository is scanned. Returns the normalized rows, the failures that decide `ok`, and every gap
- * (unresolved ids, polarity discrepancies, documented gaps) reported explicitly.
+ * Check a matrix object. `options.index` — the test index returned by buildTestIndex(root) — is
+ * required: the check never scans the repository itself, and a missing or malformed index yields
+ * the INDEX_MISSING failure instead of a vacuous `ok: true`. Returns the normalized rows, the
+ * failures that decide `ok`, and every gap (unresolved ids, polarity discrepancies, documented
+ * gaps) reported explicitly. Unresolved concrete ids must be declared in the matrix's
+ * `expectedUnresolvedTestIds`: an undeclared unresolved id fails (UNEXPECTED_UNRESOLVED_TEST_ID)
+ * and a declared id that now resolves fails as stale (STALE_UNRESOLVED_TEST_ID).
  */
 export function checkMatrix(matrix, options = {}) {
-  const index = options.index ?? { ids: new Map(), files: [] };
+  const failures = [];
+  const index = requireTestIndex(options.index, failures);
   const resolutionNotes = matrix?.resolutionNotes && typeof matrix.resolutionNotes === "object"
     ? matrix.resolutionNotes
     : {};
-  const failures = [];
 
   const guarantees = asArray(matrix?.guarantees).map((row) => normalizeRow(row, "guarantee"));
   const mandatoryBlocks = asArray(matrix?.mandatoryBlocks).map((row) => normalizeRow(row, "block"));
@@ -289,10 +506,49 @@ export function checkMatrix(matrix, options = {}) {
       rows: [...rows].sort(),
       reason: pattern
         ? "no test id in the repository matches this pattern"
-        : "no test file in the repository names this test id",
+        : "no test declaration in the repository names this test id",
       note: noteFor(id),
     });
   }
+
+  // --- resolution regression gate -------------------------------------------------------------
+  // The matrix declares the unresolved concrete ids it expects (`expectedUnresolvedTestIds`).
+  // An undeclared unresolved id fails the gate, and a declared id that now resolves is stale.
+  const expectedUnresolvedList = listIds(matrix?.expectedUnresolvedTestIds);
+  if (matrix?.expectedUnresolvedTestIds !== undefined && !Array.isArray(matrix.expectedUnresolvedTestIds)) {
+    failures.push({
+      code: "EXPECTED_UNRESOLVED_MALFORMED",
+      rowId: "(expectedUnresolvedTestIds)",
+      message: "expectedUnresolvedTestIds must be an array of concrete test ids",
+    });
+  }
+  const expectedUnresolved = new Set(expectedUnresolvedList);
+  for (const item of unresolvedTests) {
+    if (item.kind !== "id") continue;
+    if (expectedUnresolved.has(item.id)) continue;
+    failures.push({
+      code: "UNEXPECTED_UNRESOLVED_TEST_ID",
+      rowId: item.rows.join(", "),
+      message: `${item.id} is unresolved and not declared in expectedUnresolvedTestIds: add a test declaration that names it or declare the gap explicitly`,
+    });
+  }
+  for (const id of [...expectedUnresolved].sort()) {
+    const files = resolved.get(id);
+    if (files && files.length > 0) {
+      failures.push({
+        code: "STALE_UNRESOLVED_TEST_ID",
+        rowId: id,
+        message: `${id} is declared in expectedUnresolvedTestIds but now resolves to ${files.join(", ")}: remove the stale declaration`,
+      });
+    } else if (!testReferences.has(id)) {
+      failures.push({
+        code: "UNKNOWN_UNRESOLVED_TEST_ID",
+        rowId: id,
+        message: `${id} is declared in expectedUnresolvedTestIds but no matrix row names it`,
+      });
+    }
+  }
+  const sortedExpectedUnresolved = [...expectedUnresolved].sort();
 
   // Resolved ids that exist only in the browser E2E suite: not run by `pnpm test` (NFR-08).
   const e2eOnly = [];
@@ -333,6 +589,7 @@ export function checkMatrix(matrix, options = {}) {
     gaps: {
       documented,
       unresolvedTests,
+      expectedUnresolved: sortedExpectedUnresolved,
       wildcardPatterns,
       polarity,
       e2eOnly,
@@ -389,9 +646,20 @@ export function formatReport(result) {
   }
   lines.push("");
   const unresolved = result.gaps.unresolvedTests;
-  lines.push(`Unresolved test ids (${unresolved.length}) — named by the matrix, no test file in the repository:`);
+  const expectedUnresolved = result.gaps.expectedUnresolved ?? [];
+  lines.push(
+    `Unresolved test ids (${unresolved.length}) — named by the matrix, no test declaration in the repository names them:`,
+  );
   for (const item of unresolved) {
-    lines.push(`  - ${item.id} (${item.rows.join(", ")}) — ${item.reason}${item.note ? `; ${item.note}` : ""}`);
+    const declared =
+      item.kind === "id"
+        ? expectedUnresolved.includes(item.id)
+          ? " (declared in expectedUnresolvedTestIds)"
+          : " (UNDECLARED)"
+        : "";
+    lines.push(
+      `  - ${item.id} (${item.rows.join(", ")}) — ${item.reason}${item.note ? `; ${item.note}` : ""}${declared}`,
+    );
   }
   lines.push("");
   const polarity = result.gaps.polarity;
@@ -421,24 +689,35 @@ async function main(argv) {
     if (arg === "--matrix") {
       const value = args.shift();
       if (!value) {
-        console.log("Usage: node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]");
+        console.log(USAGE);
         return 2;
       }
       matrixFile = path.resolve(value);
     } else if (arg === "--root") {
       const value = args.shift();
       if (!value) {
-        console.log("Usage: node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]");
+        console.log(USAGE);
         return 2;
       }
       root = path.resolve(value);
     } else {
-      console.log("Usage: node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]");
+      console.log(USAGE);
       return 2;
     }
   }
-  const matrix = await loadMatrix(matrixFile);
-  const result = checkMatrix(matrix, { index: await buildTestIndex(root) });
+  let matrix;
+  let index;
+  try {
+    matrix = await loadMatrix(matrixFile);
+    index = await buildTestIndex(root);
+  } catch (error) {
+    // A missing/invalid matrix file, a missing root, an unreadable test directory or a root with
+    // zero test files: a clean diagnostic and exit 2, never a stack trace and never a green gate.
+    console.error(`guarantee-matrix: ${error?.message ?? error}`);
+    console.error(USAGE);
+    return 2;
+  }
+  const result = checkMatrix(matrix, { index });
   console.log(formatReport(result));
   return result.ok ? 0 : 1;
 }

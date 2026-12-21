@@ -2,6 +2,19 @@
   "schema": "agent-sovereignty-guarantee-matrix/v1",
   "task": "T-042",
   "testId": "GUARANTEE-MATRIX-01",
+  "expectedUnresolvedTestIds": [
+    "E2E-SCN-02",
+    "E2E-SCN-05",
+    "IT-FLOW-01",
+    "IT-RCP-04",
+    "IT-RCP-07",
+    "IT-REV-03",
+    "IT-REV-05",
+    "SEC-LLM-06",
+    "SEC-OBS-03",
+    "UT-FC-01"
+  ],
+  "expectedUnresolvedNote": "The unresolved concrete ids the gate expects: the eight documented gaps of the T-042 evidence record plus E2E-SCN-02 and UT-FC-01, which were resolved before only because their test files mentioned them in a comment (S1 of odd/tasks/phase4-followups.md, declaration-name resolution). The gate fails when an id outside this list is unresolved or when an id in this list resolves (stale declaration); every listed id stays reported as a gap.",
   "sources": {
     "matrix": "plan.md:1961-2007 (§6.8.8)",
     "polarity": "plan.md:1238-1248 (§6.6.4 Guarantee-to-test matrix: positive and negative evidence)",
@@ -180,13 +193,15 @@
     "source": "plan.md:2006-2008 (§6.8.8)"
   },
   "resolutionNotes": {
+    "E2E-SCN-02": "the flow is exercised at integration level by IT-CHOKE-02 (tests/integration/choke-02.test.mjs); the file names E2E-SCN-02 only in a comment, so no test declaration carries this id",
     "E2E-SCN-05": "S-r: the ID is kept but the flow runs at integration level under IT-MED-03",
-    "IT-FLOW-01": "S-r: planned integration-level carrier of E2E-SCN-02; tests/integration/choke-02.test.mjs names E2E-SCN-02 directly",
+    "IT-FLOW-01": "S-r: planned integration-level carrier of E2E-SCN-02; tests/integration/choke-02.test.mjs exercises the flow as IT-CHOKE-02 and names E2E-SCN-02 only in a comment",
     "IT-REV-03": "offline chain verification is exercised by IT-CRY-03 (tests/integration/cry-03.test.mjs: 'a chain that verifies offline is accepted')",
     "IT-REV-05": "fail-closed unknown status is exercised by UT-REV-04 (tests/unit/revocation.test.mjs) and UT-REV-08 (tests/unit/revocation-list.test.mjs)",
     "IT-RCP-04": "independent receipt verification is exercised by UT-RCP-01 (tests/unit/receipts.test.mjs)",
     "IT-RCP-07": "no other test file names it; the gap stays reported",
     "SEC-OBS-03": "error-path sanitisation assertions live in SEC-OBS-01 (tests/unit/observability.test.mjs) and tests/adversarial/adv-model-01.test.mjs",
-    "SEC-LLM-06": "the claim-scope sentence is documentation only (docs/threat-model.md, docs/evidence/T-025-llm-guard.md)"
+    "SEC-LLM-06": "the claim-scope sentence is documentation only (docs/threat-model.md, docs/evidence/T-025-llm-guard.md)",
+    "UT-FC-01": "tests/unit/fc-01.test.mjs exercises the fail-closed unit behaviour; the file names UT-FC-01 only in its catalogue comment, so no test declaration carries this id"
   }
 }
