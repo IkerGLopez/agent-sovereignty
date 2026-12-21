@@ -1,0 +1,987 @@
+{
+  "schema": "agent-sovereignty-freeze/v1",
+  "task": "T-051",
+  "test": "SUB-FREEZE-01",
+  "recordedAt": "2026-12-21T19:11:00.026Z",
+  "origins": {
+    "origin-a": {
+      "url": "https://agent-sovereignty-origin-a.pages.dev",
+      "directory": "scenario/origin-a",
+      "fileCount": 97,
+      "treeSha256": "cbe3323a7e49bf1aeed3c7992778fabd01d81b9cc27ee2d0f021e886f4cede49",
+      "reachable": true,
+      "artifacts": {
+        ".well-known/nsdeploy-agent.json": {
+          "sha256": "539197817881e3fbde21db6778ed66ba931d43e119e5fb2bdcdc4212f343c2b2",
+          "bytes": 218
+        },
+        ".well-known/nsdeploy.json": {
+          "sha256": "efa038944be77f6a54f5f3357d18d0f69af08a681cefc25c9734f50fe8f1fa32",
+          "bytes": 322
+        },
+        "agent-manifest.json": {
+          "sha256": "61aa2040b1632d4f54099eda569db3dc198b22f6d5bd78ef8233df03ab5bf466",
+          "bytes": 3143
+        },
+        "agent-mcp.json": {
+          "sha256": "539197817881e3fbde21db6778ed66ba931d43e119e5fb2bdcdc4212f343c2b2",
+          "bytes": 218
+        },
+        "app.js": {
+          "sha256": "93be967f43e9b46c7d86efce85c2d6b52bc9f63150069fc8b1539096505665a8",
+          "bytes": 18623
+        },
+        "assistant.css": {
+          "sha256": "d8b94e138e8869cc2b5866b2825b80baa11ab5b68e0329613107e4e5b9bc3bf0",
+          "bytes": 4995
+        },
+        "biscuit/biscuit_bg.js": {
+          "sha256": "dbea42d799316862df836c056b9b0d3c2111d8f31a2abe02ba84976af23564aa",
+          "bytes": 96113
+        },
+        "biscuit/biscuit_bg.wasm": {
+          "sha256": "8d24c8782cd752f08690f5e56256eb2f3665244db5f2085cb134f6bee4b7e4c6",
+          "bytes": 2353828
+        },
+        "chain-flow.js": {
+          "sha256": "21ba12f5badfba7a881097e7fc8134b85c61785cf05d3ed00d714e0452b8c3ad",
+          "bytes": 20454
+        },
+        "cross-origin-consent.js": {
+          "sha256": "f06ef53729939ae4ae9b4bbe8c96c07b6c2fca479cfa193f456e085b3e39bb50",
+          "bytes": 5669
+        },
+        "fixtures/index.js": {
+          "sha256": "3abd3ad137098581168562af9e07cf8baa15f563e5d799b95b94563fe62c753b",
+          "bytes": 1518
+        },
+        "fixtures/manifest.json": {
+          "sha256": "3a383831eeeca679844f24c481c0e0dffb4e6224e75a55e5329061a3da358ad5",
+          "bytes": 838
+        },
+        "fixtures/origin-a-wallet.json": {
+          "sha256": "ee45d0b861b3e81b1fe9e4b3f75615129aa593a5a2929b3f4e3251425abd355f",
+          "bytes": 1546
+        },
+        "fixtures/origin-b-relocation.json": {
+          "sha256": "0094311d30d4e0e446584a2d82407256450c24788f065bb06654ac29a7509d87",
+          "bytes": 1581
+        },
+        "fixtures/origin-c-transport.json": {
+          "sha256": "4618a2935e8e1d783162726f1550eb2772db4e6d4db4ed790f02af4f463c0aec",
+          "bytes": 964
+        },
+        "fixtures/policy-declarations.json": {
+          "sha256": "b719a902aaf24c28fa5498cf3aee03aef9c442d43fb221fbef81c317f9b3dbbb",
+          "bytes": 6455
+        },
+        "index.html": {
+          "sha256": "feccd4d49dc76d95bf2c501ee8dd91e4393a826cb4467343442825aa8475c5ac",
+          "bytes": 3215
+        },
+        "inference-client.js": {
+          "sha256": "8c07bad5e5fcee27515e11a8904041898373207172879daef866ec5ecd7f0069",
+          "bytes": 10212
+        },
+        "injection-flow.js": {
+          "sha256": "03eb202d71220cc91891c138ad2fe4df1c9ff2c9043c8f12808ec7b2c5bf95a4",
+          "bytes": 6002
+        },
+        "inspector.js": {
+          "sha256": "a8ec7e10e6e8e63d2e97857f896f234600b670b3a6ce2a01280cf08aac1e8364",
+          "bytes": 8221
+        },
+        "layer/adapters/consent/index.js": {
+          "sha256": "f657c3af2b4138bca5a2d7ecfa6c5d5cbf244a369bf177c77ebb324793103fae",
+          "bytes": 18662
+        },
+        "layer/adapters/delegation/index.js": {
+          "sha256": "977f22dbb8d67e02248c8cce88057c6dc04889287f52149d2b846cfb1bbe6a00",
+          "bytes": 35915
+        },
+        "layer/adapters/enforcement/channels.js": {
+          "sha256": "bc55703d61fd005465e81bdefc6c75ba330eb4310804eb2fec4ef2488fa05486",
+          "bytes": 13668
+        },
+        "layer/adapters/enforcement/index.js": {
+          "sha256": "ee3ce4901d7603d924054ce9f6db7a4ffbc21e6a6cef7f6bde046add3ba6edeb",
+          "bytes": 46204
+        },
+        "layer/adapters/enforcement/refusal.js": {
+          "sha256": "68f79a5af4f907fd73371e48e69537ac3c7aee9410831c2e0e8d2f6bc570323a",
+          "bytes": 1281
+        },
+        "layer/adapters/enforcement/state.js": {
+          "sha256": "15076794cce4343c633552d9d8b0742ada435aa7a20a338f7a4f7238e6bc7022",
+          "bytes": 7457
+        },
+        "layer/adapters/fail-closed/index.js": {
+          "sha256": "9899f704a213d96e7087a1c0af06fef0b0642da19e72c5c5d4db08174b0b1ec0",
+          "bytes": 33881
+        },
+        "layer/adapters/key-lifecycle/certificate.js": {
+          "sha256": "0a69ecff51b550d01052cb01a06db6286e3e2fa97111d08c64a1822f93798357",
+          "bytes": 27934
+        },
+        "layer/adapters/key-lifecycle/index.js": {
+          "sha256": "8475bc4b809939627bb27b06d8b82eec6220f7bafbd03cf0dc1ab3ea39ed68a9",
+          "bytes": 10801
+        },
+        "layer/adapters/key-lifecycle/reasons.js": {
+          "sha256": "e5a7287d4b49d6ebde08d1dd2668f7affde8f07971973d4cf3c1f39718c84e03",
+          "bytes": 4446
+        },
+        "layer/adapters/key-lifecycle/registry.js": {
+          "sha256": "ca3ce4ea56a70cfcccb5798876cede85433d717d4f3e1adcb6874d791896c507",
+          "bytes": 12671
+        },
+        "layer/adapters/key-lifecycle/session.js": {
+          "sha256": "2e226f46124840de728c1fc96f49c64ed0937437c62a88385e0b88c9c5177de1",
+          "bytes": 17291
+        },
+        "layer/adapters/llm-guard/index.js": {
+          "sha256": "7c4419e245cdad8880a04cb73535e69bbcbc0234722a988b3db8ac8f6b9df3f5",
+          "bytes": 36467
+        },
+        "layer/adapters/policy-source/index.js": {
+          "sha256": "113802830e18c053c99df794531d18c6a5580a66e540c6b9bd864bb8c22fb220",
+          "bytes": 6513
+        },
+        "layer/core/attenuation/biscuit-core.js": {
+          "sha256": "210507a7e7c5f4dda1864f425e5539d09bc592fd34cbdda2cf3b59d540f8fdac",
+          "bytes": 4313
+        },
+        "layer/core/attenuation/digest.js": {
+          "sha256": "11c33efbd100a6005c36166d2ef8c12a5cea15eae083c76a4be37883de2719b4",
+          "bytes": 5886
+        },
+        "layer/core/attenuation/index.js": {
+          "sha256": "a0e9d5bd3daac05bd7db936d9fa352d367ed0ed4451d44b46b5fd6b24fde2f04",
+          "bytes": 33750
+        },
+        "layer/core/contracts.js": {
+          "sha256": "0e94357da16999608c5854b8973be2752dd3c2c71364aeedb72cbb9efe03e475",
+          "bytes": 8514
+        },
+        "layer/core/crypto/trust-model.js": {
+          "sha256": "f4ff8b8bfea95569b13016dfa5a0b1097c8b37a852b08792f35b5ac7f448d394",
+          "bytes": 8770
+        },
+        "layer/core/labels/index.js": {
+          "sha256": "1965b388a3c2c23116b0c4e0f46bf07d803811f4f4e2a13c829a883adbf46b2e",
+          "bytes": 4799
+        },
+        "layer/core/observability/index.js": {
+          "sha256": "a433a9cf5fe93e30e4330f8bbed8adb49e46fce88c20b08b27cd38a316ec66bb",
+          "bytes": 15839
+        },
+        "layer/core/policy/index.js": {
+          "sha256": "24f0e7a3e2c1007c4bd2dbfd4aae36709c800bb03084390bd7ad3e104110b98f",
+          "bytes": 12399
+        },
+        "layer/core/policy/write-gate.js": {
+          "sha256": "b1a479b1ddf42949a49859ddb504bf0b555fd6ff336788628fdb20909c34922f",
+          "bytes": 15700
+        },
+        "layer/core/receipts/index.js": {
+          "sha256": "767ccbe62763c12b8d2834f20ef872f689dd927974dadfb5c3d454223d68a6e6",
+          "bytes": 27608
+        },
+        "layer/core/revocation/index.js": {
+          "sha256": "e9378cb41269b45ce0fd5a50535128abe77c2fe7fa6ef7ee3b759888511f7f02",
+          "bytes": 15242
+        },
+        "layer/core/revocation/list.js": {
+          "sha256": "ca8251c35c28595c280312c954eabfaa1e4a45e4bd461711a6e6caa090ef65b1",
+          "bytes": 25004
+        },
+        "layer/core/vault/index.js": {
+          "sha256": "97e69e9bcc726bf3becffc2fb7589e3f5e8971d95db01bd185a2d6c001a89394",
+          "bytes": 25861
+        },
+        "links.json": {
+          "sha256": "8e0c2109f8d6088318afa95a670aba882385c0b8bf4898ac769dd4cb425ba1d2",
+          "bytes": 243
+        },
+        "mediate-turn.js": {
+          "sha256": "2a6216e9f543c297e907b7e37e71dcea76cf001c1505974bf51179de4808d510",
+          "bytes": 3095
+        },
+        "peer-policy.js": {
+          "sha256": "fd894f33eec8a2f6e863a87744cb82f568c8b6f538e7a834877b6a32202861f8",
+          "bytes": 4380
+        },
+        "runtime/action-bridge.js": {
+          "sha256": "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc",
+          "bytes": 169
+        },
+        "runtime/action-transport.js": {
+          "sha256": "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65",
+          "bytes": 15375
+        },
+        "runtime/actions.js": {
+          "sha256": "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a",
+          "bytes": 14028
+        },
+        "runtime/byok.js": {
+          "sha256": "da921db02f6817c037ec88f155160c8aca404bd62b0f0f3bb85c42451e56c73c",
+          "bytes": 9094
+        },
+        "runtime/cruse-render.js": {
+          "sha256": "f584709652aa5deccb9063667d79afb46b8e0e7d6bde92e3980d330d14e19d32",
+          "bytes": 11775
+        },
+        "runtime/cruse.js": {
+          "sha256": "ee53db4db813441f67041870348ecbcfa6e82b1e9c095cc05fd7fbac711a0510",
+          "bytes": 10813
+        },
+        "runtime/discovered-actions.js": {
+          "sha256": "b6003453bdb00fd51e2920ca505966aec031ea81a5f5c24f7c72845e1c5f0d65",
+          "bytes": 7872
+        },
+        "runtime/engine.js": {
+          "sha256": "25a200d942ebd4710a30f79d61d7b62ef208a49d6eba69cea46be2f5e36ed412",
+          "bytes": 32777
+        },
+        "runtime/enter-key.js": {
+          "sha256": "b77bfd17b62748f36a3c2eb0e18546a2c0942a03b76b6504cf546e03466d0098",
+          "bytes": 1081
+        },
+        "runtime/execution-stream.js": {
+          "sha256": "ffe6bdd5e627535708f2c19ce6eec5bb5a7c0fac0fab9141fba569fc4341ad66",
+          "bytes": 6926
+        },
+        "runtime/form-actions.js": {
+          "sha256": "220dddb5bc109fd6a53d988cf0d242aea37a07e5a491284207c85eb888c296e6",
+          "bytes": 15711
+        },
+        "runtime/generated/agent-runner.bundle.js": {
+          "sha256": "c8851e5d28fc751d2ead9f809e66c60d2d3595ed80cb136e59f2219452974a61",
+          "bytes": 1573971
+        },
+        "runtime/generated/graph.gen.mjs": {
+          "sha256": "d3344326b105069bfd7cd2de2bfa42a5e8963f88859a0fc33e678c5113b624af",
+          "bytes": 2339
+        },
+        "runtime/generated/sly_data.gen.mjs": {
+          "sha256": "653d3d6988109151f3200636ac4f143d66d4e363d4f1ab03af00216ee3c70c04",
+          "bytes": 1241
+        },
+        "runtime/generated/validation.gen.mjs": {
+          "sha256": "fc56d29878e18fa94f988311fe60f5f2e7823a45498f43139f87619015a59b3a",
+          "bytes": 2088
+        },
+        "runtime/hocon.js": {
+          "sha256": "1a7e327aeb624db029f75b0426030138fb9ce3cd9573af73aef98d0a820e7da2",
+          "bytes": 7654
+        },
+        "runtime/in-use-line.js": {
+          "sha256": "242003d81f1a92d252fe54f1ea32e9f1e0f1a43ec869bd28f976013c4468afe6",
+          "bytes": 3917
+        },
+        "runtime/index.js": {
+          "sha256": "2d363cc0b092719dd8502b3ec99be0f7b70dd391fbf9bd17d3945e15cadede7e",
+          "bytes": 6160
+        },
+        "runtime/kernel.js": {
+          "sha256": "23b11e3f03872a7bee1ae7685c7ca534e0cb1db0e2cfa9bc73ae2cb28a874083",
+          "bytes": 9929
+        },
+        "runtime/langchain-runner.mjs": {
+          "sha256": "eba4db2a9305f75405312930628123e61f503f8d1b1132a185a23ee04f14f137",
+          "bytes": 6593
+        },
+        "runtime/LICENSE.txt": {
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+          "bytes": 10173
+        },
+        "runtime/llm.js": {
+          "sha256": "6ee4aa0e5bfe09264c51b9eb56900543bfe4e169a209db5c5a724ecc53bd78d0",
+          "bytes": 12776
+        },
+        "runtime/mcp.js": {
+          "sha256": "eb2b5a46fd24affbd6e009e6941c9929e5a11cd1e88e70b90c609a045fcfd128",
+          "bytes": 7152
+        },
+        "runtime/model.js": {
+          "sha256": "c59cfcf895e3b7957459b0d79741754f02f73c45eabf513bfb17a7c0a8194345",
+          "bytes": 2994
+        },
+        "runtime/openrouter-connect.js": {
+          "sha256": "17aa008b4e03d320d6d265c8fd5e0cea4553859ccb3297a879a9a3341e5eebb6",
+          "bytes": 15103
+        },
+        "runtime/otari-connect.js": {
+          "sha256": "7b9cc54eb9b7f61846f17f1db10c2b524decacd06ecead3de610f0d146e128ba",
+          "bytes": 14900
+        },
+        "runtime/provider-error.js": {
+          "sha256": "80fb6d491009e5867ea54e13419dbeb2f795ca5df4609e5f8d4340464acf80a1",
+          "bytes": 4226
+        },
+        "runtime/provider-http-error.js": {
+          "sha256": "3e95504ec3d900f5b12c47245bcafeaf8a5b079cf5f2c204ab3b5baffef1c3ab",
+          "bytes": 6170
+        },
+        "runtime/README.md": {
+          "sha256": "ce713080df66304586221bbaac79694d6a88a5127dce12267d4cb9eadc195082",
+          "bytes": 15889
+        },
+        "runtime/remote.js": {
+          "sha256": "bd431f1dd15d0034799e2842ae7139faf9c61217b128528ffd277febaf57efe9",
+          "bytes": 4085
+        },
+        "runtime/runner.js": {
+          "sha256": "04b0e80ecb75c78d4d79a0291b220350c99294f4e513ba4fe4eb9bf90f56141a",
+          "bytes": 38211
+        },
+        "runtime/sandbox-worker.js": {
+          "sha256": "21a94a5ccd3b3605f0fcd4f6e34d19355e1ac341cb585f5e65cb2fcc0ee4d527",
+          "bytes": 6449
+        },
+        "runtime/sandbox.js": {
+          "sha256": "8c95eb35b871fc44db614d80d5bb7472df9fb0dc8b877b388d6c7c33298d0cea",
+          "bytes": 5485
+        },
+        "runtime/trace.js": {
+          "sha256": "b2186480f683649795f76ce371241da1c53c24cfcb140f0c57487caf5c7e0f43",
+          "bytes": 2047
+        },
+        "runtime/trusted-types.js": {
+          "sha256": "a9396b43a7d4e5440cb646844f2f31f59a2802589aafd5abd1c8e5d9289a8b65",
+          "bytes": 1891
+        },
+        "runtime/turn-control.js": {
+          "sha256": "f291b4733b3b08860b3516f6feffca433b9d7b3939993aa626e9996ebe6eabca",
+          "bytes": 4069
+        },
+        "runtime/turn-status.js": {
+          "sha256": "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0",
+          "bytes": 2559
+        },
+        "runtime/ui.js": {
+          "sha256": "a766f18afe05e98813d1f7dfd66f3bb94082a1a46a851db6bf24b18218421202",
+          "bytes": 103566
+        },
+        "runtime/web-crypto.js": {
+          "sha256": "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361",
+          "bytes": 3920
+        },
+        "scripted-model.js": {
+          "sha256": "5304cc5e2f44f7e4eb6569f20ad641b35e85bc8a5b3ab805907b600c78c00d63",
+          "bytes": 4408
+        },
+        "site.js": {
+          "sha256": "1bf8b058eff0c43872af9b19620460e89b677f05825a8976ad42bf6bc8602bb4",
+          "bytes": 2000
+        },
+        "sovereign_wallet.hocon": {
+          "sha256": "42ae3e3087ef1a41fdc3b6ad660f5d20a16b21357c7f5cfea0158ad9b3f462b0",
+          "bytes": 2863
+        },
+        "sovereign_wallet.network.json": {
+          "sha256": "5c92a0eb2364877c85120b122136dd1cfa1b7b84d40c2a1f42bf0d5f2e625388",
+          "bytes": 2338
+        },
+        "turn-model.js": {
+          "sha256": "edb04905c0e518bda8ffa61a38b5b940d889b161a7f6af1b499de1de616afe9c",
+          "bytes": 10755
+        },
+        "wallet-model.js": {
+          "sha256": "b852fdfd74e765f6687d28f18c831eb4c65e6c1e5280717f48923190f06c313b",
+          "bytes": 2539
+        },
+        "wallet.js": {
+          "sha256": "a6103f09575fc30bb2881cc529ffe226d646bd7c70e1fc9b7203ad6550841b7e",
+          "bytes": 1613
+        },
+        "wiring.js": {
+          "sha256": "772d988f4e9eb686866c9f7b118b3ce096d9302d33887e19a546b1e68b837561",
+          "bytes": 5068
+        }
+      }
+    },
+    "origin-b": {
+      "url": "https://agent-sovereignty-origin-b.pages.dev",
+      "directory": "scenario/origin-b",
+      "fileCount": 52,
+      "treeSha256": "cf6e875c79f317845d0a9ab85a0afcb63ee1d668429575330d8d02155e3009c2",
+      "reachable": true,
+      "artifacts": {
+        ".well-known/nsdeploy-agent.json": {
+          "sha256": "42e93a32ed68d69130d913385e900777e1e0cf5e1920b93eabbc68ade5c2cf3b",
+          "bytes": 194
+        },
+        ".well-known/nsdeploy.json": {
+          "sha256": "b555ee5561aba84de2e0ab8b1f6ac2d99d66e39a4444efbea484a8dfc17d8d10",
+          "bytes": 336
+        },
+        "agent-manifest.json": {
+          "sha256": "f93cf6948af36f3bdd988dbe074f0a17220143adbb3603cb39a2694760bfbe5a",
+          "bytes": 2988
+        },
+        "agent-mcp.json": {
+          "sha256": "42e93a32ed68d69130d913385e900777e1e0cf5e1920b93eabbc68ade5c2cf3b",
+          "bytes": 194
+        },
+        "assistant.css": {
+          "sha256": "d8b94e138e8869cc2b5866b2825b80baa11ab5b68e0329613107e4e5b9bc3bf0",
+          "bytes": 4995
+        },
+        "index.html": {
+          "sha256": "3aef0262277ff47d8792da2ed24adf4bf1c8cbd5cab91a7cb17abab9f113bad4",
+          "bytes": 1505
+        },
+        "inference-proxy.js": {
+          "sha256": "ca7c318e08891a3fc69511f432dca427c13ad0d88fe4fd79ed8775706eef4c53",
+          "bytes": 41015
+        },
+        "links.json": {
+          "sha256": "f454ef9ec4a4373ea2e7fbc238df2353edde4931b3c32391dc66748bc5916dbd",
+          "bytes": 158
+        },
+        "mcp-backend.js": {
+          "sha256": "ebe9bd4bead7cc321da2453ce7ba32413328b31da95f1f9e0d4bf0a1c59b5acb",
+          "bytes": 27650
+        },
+        "relocation_service.hocon": {
+          "sha256": "7a135ebec7f153c8c92dfb26b2174e784e01613d7bdef4e0c9e09ecbb6605fc9",
+          "bytes": 2743
+        },
+        "relocation_service.network.json": {
+          "sha256": "8af9f05469152804984e84016d34ff2f871f96c0ed9e963b341beda586fab082",
+          "bytes": 2212
+        },
+        "runtime/action-bridge.js": {
+          "sha256": "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc",
+          "bytes": 169
+        },
+        "runtime/action-transport.js": {
+          "sha256": "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65",
+          "bytes": 15375
+        },
+        "runtime/actions.js": {
+          "sha256": "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a",
+          "bytes": 14028
+        },
+        "runtime/byok.js": {
+          "sha256": "da921db02f6817c037ec88f155160c8aca404bd62b0f0f3bb85c42451e56c73c",
+          "bytes": 9094
+        },
+        "runtime/cruse-render.js": {
+          "sha256": "f584709652aa5deccb9063667d79afb46b8e0e7d6bde92e3980d330d14e19d32",
+          "bytes": 11775
+        },
+        "runtime/cruse.js": {
+          "sha256": "ee53db4db813441f67041870348ecbcfa6e82b1e9c095cc05fd7fbac711a0510",
+          "bytes": 10813
+        },
+        "runtime/discovered-actions.js": {
+          "sha256": "b6003453bdb00fd51e2920ca505966aec031ea81a5f5c24f7c72845e1c5f0d65",
+          "bytes": 7872
+        },
+        "runtime/engine.js": {
+          "sha256": "25a200d942ebd4710a30f79d61d7b62ef208a49d6eba69cea46be2f5e36ed412",
+          "bytes": 32777
+        },
+        "runtime/enter-key.js": {
+          "sha256": "b77bfd17b62748f36a3c2eb0e18546a2c0942a03b76b6504cf546e03466d0098",
+          "bytes": 1081
+        },
+        "runtime/execution-stream.js": {
+          "sha256": "ffe6bdd5e627535708f2c19ce6eec5bb5a7c0fac0fab9141fba569fc4341ad66",
+          "bytes": 6926
+        },
+        "runtime/form-actions.js": {
+          "sha256": "220dddb5bc109fd6a53d988cf0d242aea37a07e5a491284207c85eb888c296e6",
+          "bytes": 15711
+        },
+        "runtime/generated/agent-runner.bundle.js": {
+          "sha256": "c8851e5d28fc751d2ead9f809e66c60d2d3595ed80cb136e59f2219452974a61",
+          "bytes": 1573971
+        },
+        "runtime/generated/graph.gen.mjs": {
+          "sha256": "d3344326b105069bfd7cd2de2bfa42a5e8963f88859a0fc33e678c5113b624af",
+          "bytes": 2339
+        },
+        "runtime/generated/sly_data.gen.mjs": {
+          "sha256": "653d3d6988109151f3200636ac4f143d66d4e363d4f1ab03af00216ee3c70c04",
+          "bytes": 1241
+        },
+        "runtime/generated/validation.gen.mjs": {
+          "sha256": "fc56d29878e18fa94f988311fe60f5f2e7823a45498f43139f87619015a59b3a",
+          "bytes": 2088
+        },
+        "runtime/hocon.js": {
+          "sha256": "1a7e327aeb624db029f75b0426030138fb9ce3cd9573af73aef98d0a820e7da2",
+          "bytes": 7654
+        },
+        "runtime/in-use-line.js": {
+          "sha256": "242003d81f1a92d252fe54f1ea32e9f1e0f1a43ec869bd28f976013c4468afe6",
+          "bytes": 3917
+        },
+        "runtime/index.js": {
+          "sha256": "2d363cc0b092719dd8502b3ec99be0f7b70dd391fbf9bd17d3945e15cadede7e",
+          "bytes": 6160
+        },
+        "runtime/kernel.js": {
+          "sha256": "23b11e3f03872a7bee1ae7685c7ca534e0cb1db0e2cfa9bc73ae2cb28a874083",
+          "bytes": 9929
+        },
+        "runtime/langchain-runner.mjs": {
+          "sha256": "eba4db2a9305f75405312930628123e61f503f8d1b1132a185a23ee04f14f137",
+          "bytes": 6593
+        },
+        "runtime/LICENSE.txt": {
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+          "bytes": 10173
+        },
+        "runtime/llm.js": {
+          "sha256": "6ee4aa0e5bfe09264c51b9eb56900543bfe4e169a209db5c5a724ecc53bd78d0",
+          "bytes": 12776
+        },
+        "runtime/mcp.js": {
+          "sha256": "eb2b5a46fd24affbd6e009e6941c9929e5a11cd1e88e70b90c609a045fcfd128",
+          "bytes": 7152
+        },
+        "runtime/model.js": {
+          "sha256": "c59cfcf895e3b7957459b0d79741754f02f73c45eabf513bfb17a7c0a8194345",
+          "bytes": 2994
+        },
+        "runtime/openrouter-connect.js": {
+          "sha256": "17aa008b4e03d320d6d265c8fd5e0cea4553859ccb3297a879a9a3341e5eebb6",
+          "bytes": 15103
+        },
+        "runtime/otari-connect.js": {
+          "sha256": "7b9cc54eb9b7f61846f17f1db10c2b524decacd06ecead3de610f0d146e128ba",
+          "bytes": 14900
+        },
+        "runtime/provider-error.js": {
+          "sha256": "80fb6d491009e5867ea54e13419dbeb2f795ca5df4609e5f8d4340464acf80a1",
+          "bytes": 4226
+        },
+        "runtime/provider-http-error.js": {
+          "sha256": "3e95504ec3d900f5b12c47245bcafeaf8a5b079cf5f2c204ab3b5baffef1c3ab",
+          "bytes": 6170
+        },
+        "runtime/README.md": {
+          "sha256": "ce713080df66304586221bbaac79694d6a88a5127dce12267d4cb9eadc195082",
+          "bytes": 15889
+        },
+        "runtime/remote.js": {
+          "sha256": "bd431f1dd15d0034799e2842ae7139faf9c61217b128528ffd277febaf57efe9",
+          "bytes": 4085
+        },
+        "runtime/runner.js": {
+          "sha256": "04b0e80ecb75c78d4d79a0291b220350c99294f4e513ba4fe4eb9bf90f56141a",
+          "bytes": 38211
+        },
+        "runtime/sandbox-worker.js": {
+          "sha256": "21a94a5ccd3b3605f0fcd4f6e34d19355e1ac341cb585f5e65cb2fcc0ee4d527",
+          "bytes": 6449
+        },
+        "runtime/sandbox.js": {
+          "sha256": "8c95eb35b871fc44db614d80d5bb7472df9fb0dc8b877b388d6c7c33298d0cea",
+          "bytes": 5485
+        },
+        "runtime/trace.js": {
+          "sha256": "b2186480f683649795f76ce371241da1c53c24cfcb140f0c57487caf5c7e0f43",
+          "bytes": 2047
+        },
+        "runtime/trusted-types.js": {
+          "sha256": "a9396b43a7d4e5440cb646844f2f31f59a2802589aafd5abd1c8e5d9289a8b65",
+          "bytes": 1891
+        },
+        "runtime/turn-control.js": {
+          "sha256": "f291b4733b3b08860b3516f6feffca433b9d7b3939993aa626e9996ebe6eabca",
+          "bytes": 4069
+        },
+        "runtime/turn-status.js": {
+          "sha256": "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0",
+          "bytes": 2559
+        },
+        "runtime/ui.js": {
+          "sha256": "a766f18afe05e98813d1f7dfd66f3bb94082a1a46a851db6bf24b18218421202",
+          "bytes": 103566
+        },
+        "runtime/web-crypto.js": {
+          "sha256": "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361",
+          "bytes": 3920
+        },
+        "session-certificate-endpoint.js": {
+          "sha256": "c3663e975d29c38a69c7050f6b7fdf37c1ad94515be3afbca52b82c025e1fea3",
+          "bytes": 10265
+        },
+        "site.js": {
+          "sha256": "0a3b4d170102d33e8abae363a7ff3e1e1cf0647bb0d5682bda49629968273b8d",
+          "bytes": 1711
+        }
+      }
+    },
+    "origin-c": {
+      "url": "https://agent-sovereignty-origin-c.pages.dev",
+      "directory": "scenario/origin-c",
+      "fileCount": 89,
+      "treeSha256": "5179fb8249482d43de1dc59b601d2f4547cd6d365d5783922fb5f9f5b79033f0",
+      "reachable": true,
+      "artifacts": {
+        ".well-known/nsdeploy-agent.json": {
+          "sha256": "bae061e2f7b4630aac8f744fc863c72fc0491a4f82124a007e871ad707f40335",
+          "bytes": 222
+        },
+        ".well-known/nsdeploy.json": {
+          "sha256": "40cf042b10a479a493368a593b1be6540b65775d852882d2fefde71c8c6f8f22",
+          "bytes": 331
+        },
+        "agent-manifest.json": {
+          "sha256": "24486e7ebf80787db3bfd7ec9236a2ddabfd43453671068974c1c6f62c958756",
+          "bytes": 2739
+        },
+        "agent-mcp.json": {
+          "sha256": "bae061e2f7b4630aac8f744fc863c72fc0491a4f82124a007e871ad707f40335",
+          "bytes": 222
+        },
+        "app.js": {
+          "sha256": "81c42811908c7b55aa91da6ec87a8eff589a87bc154b1410081970e5fc0be8a3",
+          "bytes": 6785
+        },
+        "assistant.css": {
+          "sha256": "d8b94e138e8869cc2b5866b2825b80baa11ab5b68e0329613107e4e5b9bc3bf0",
+          "bytes": 4995
+        },
+        "fixed-path.js": {
+          "sha256": "c6bebdd49127a622521607fd827ad73928dfb6364f260e778225062166ffd235",
+          "bytes": 2463
+        },
+        "fixtures/index.js": {
+          "sha256": "3abd3ad137098581168562af9e07cf8baa15f563e5d799b95b94563fe62c753b",
+          "bytes": 1518
+        },
+        "fixtures/manifest.json": {
+          "sha256": "3a383831eeeca679844f24c481c0e0dffb4e6224e75a55e5329061a3da358ad5",
+          "bytes": 838
+        },
+        "fixtures/origin-a-wallet.json": {
+          "sha256": "ee45d0b861b3e81b1fe9e4b3f75615129aa593a5a2929b3f4e3251425abd355f",
+          "bytes": 1546
+        },
+        "fixtures/origin-b-relocation.json": {
+          "sha256": "0094311d30d4e0e446584a2d82407256450c24788f065bb06654ac29a7509d87",
+          "bytes": 1581
+        },
+        "fixtures/origin-c-transport.json": {
+          "sha256": "4618a2935e8e1d783162726f1550eb2772db4e6d4db4ed790f02af4f463c0aec",
+          "bytes": 964
+        },
+        "fixtures/policy-declarations.json": {
+          "sha256": "b719a902aaf24c28fa5498cf3aee03aef9c442d43fb221fbef81c317f9b3dbbb",
+          "bytes": 6455
+        },
+        "index.html": {
+          "sha256": "40c16f1dbf731f076d45a1f0bd40aa5a0f4fd84dbe290b9349e441dd6c1bd6d0",
+          "bytes": 2750
+        },
+        "layer/adapters/consent/index.js": {
+          "sha256": "f657c3af2b4138bca5a2d7ecfa6c5d5cbf244a369bf177c77ebb324793103fae",
+          "bytes": 18662
+        },
+        "layer/adapters/delegation/index.js": {
+          "sha256": "977f22dbb8d67e02248c8cce88057c6dc04889287f52149d2b846cfb1bbe6a00",
+          "bytes": 35915
+        },
+        "layer/adapters/enforcement/channels.js": {
+          "sha256": "bc55703d61fd005465e81bdefc6c75ba330eb4310804eb2fec4ef2488fa05486",
+          "bytes": 13668
+        },
+        "layer/adapters/enforcement/index.js": {
+          "sha256": "ee3ce4901d7603d924054ce9f6db7a4ffbc21e6a6cef7f6bde046add3ba6edeb",
+          "bytes": 46204
+        },
+        "layer/adapters/enforcement/refusal.js": {
+          "sha256": "68f79a5af4f907fd73371e48e69537ac3c7aee9410831c2e0e8d2f6bc570323a",
+          "bytes": 1281
+        },
+        "layer/adapters/enforcement/state.js": {
+          "sha256": "15076794cce4343c633552d9d8b0742ada435aa7a20a338f7a4f7238e6bc7022",
+          "bytes": 7457
+        },
+        "layer/adapters/fail-closed/index.js": {
+          "sha256": "9899f704a213d96e7087a1c0af06fef0b0642da19e72c5c5d4db08174b0b1ec0",
+          "bytes": 33881
+        },
+        "layer/adapters/key-lifecycle/certificate.js": {
+          "sha256": "0a69ecff51b550d01052cb01a06db6286e3e2fa97111d08c64a1822f93798357",
+          "bytes": 27934
+        },
+        "layer/adapters/key-lifecycle/index.js": {
+          "sha256": "8475bc4b809939627bb27b06d8b82eec6220f7bafbd03cf0dc1ab3ea39ed68a9",
+          "bytes": 10801
+        },
+        "layer/adapters/key-lifecycle/reasons.js": {
+          "sha256": "e5a7287d4b49d6ebde08d1dd2668f7affde8f07971973d4cf3c1f39718c84e03",
+          "bytes": 4446
+        },
+        "layer/adapters/key-lifecycle/registry.js": {
+          "sha256": "ca3ce4ea56a70cfcccb5798876cede85433d717d4f3e1adcb6874d791896c507",
+          "bytes": 12671
+        },
+        "layer/adapters/key-lifecycle/session.js": {
+          "sha256": "2e226f46124840de728c1fc96f49c64ed0937437c62a88385e0b88c9c5177de1",
+          "bytes": 17291
+        },
+        "layer/adapters/llm-guard/index.js": {
+          "sha256": "7c4419e245cdad8880a04cb73535e69bbcbc0234722a988b3db8ac8f6b9df3f5",
+          "bytes": 36467
+        },
+        "layer/adapters/policy-source/index.js": {
+          "sha256": "113802830e18c053c99df794531d18c6a5580a66e540c6b9bd864bb8c22fb220",
+          "bytes": 6513
+        },
+        "layer/core/attenuation/biscuit-core.js": {
+          "sha256": "210507a7e7c5f4dda1864f425e5539d09bc592fd34cbdda2cf3b59d540f8fdac",
+          "bytes": 4313
+        },
+        "layer/core/attenuation/digest.js": {
+          "sha256": "11c33efbd100a6005c36166d2ef8c12a5cea15eae083c76a4be37883de2719b4",
+          "bytes": 5886
+        },
+        "layer/core/attenuation/index.js": {
+          "sha256": "a0e9d5bd3daac05bd7db936d9fa352d367ed0ed4451d44b46b5fd6b24fde2f04",
+          "bytes": 33750
+        },
+        "layer/core/contracts.js": {
+          "sha256": "0e94357da16999608c5854b8973be2752dd3c2c71364aeedb72cbb9efe03e475",
+          "bytes": 8514
+        },
+        "layer/core/crypto/trust-model.js": {
+          "sha256": "f4ff8b8bfea95569b13016dfa5a0b1097c8b37a852b08792f35b5ac7f448d394",
+          "bytes": 8770
+        },
+        "layer/core/labels/index.js": {
+          "sha256": "1965b388a3c2c23116b0c4e0f46bf07d803811f4f4e2a13c829a883adbf46b2e",
+          "bytes": 4799
+        },
+        "layer/core/observability/index.js": {
+          "sha256": "a433a9cf5fe93e30e4330f8bbed8adb49e46fce88c20b08b27cd38a316ec66bb",
+          "bytes": 15839
+        },
+        "layer/core/policy/index.js": {
+          "sha256": "24f0e7a3e2c1007c4bd2dbfd4aae36709c800bb03084390bd7ad3e104110b98f",
+          "bytes": 12399
+        },
+        "layer/core/policy/write-gate.js": {
+          "sha256": "b1a479b1ddf42949a49859ddb504bf0b555fd6ff336788628fdb20909c34922f",
+          "bytes": 15700
+        },
+        "layer/core/receipts/index.js": {
+          "sha256": "767ccbe62763c12b8d2834f20ef872f689dd927974dadfb5c3d454223d68a6e6",
+          "bytes": 27608
+        },
+        "layer/core/revocation/index.js": {
+          "sha256": "e9378cb41269b45ce0fd5a50535128abe77c2fe7fa6ef7ee3b759888511f7f02",
+          "bytes": 15242
+        },
+        "layer/core/revocation/list.js": {
+          "sha256": "ca8251c35c28595c280312c954eabfaa1e4a45e4bd461711a6e6caa090ef65b1",
+          "bytes": 25004
+        },
+        "layer/core/vault/index.js": {
+          "sha256": "97e69e9bcc726bf3becffc2fb7589e3f5e8971d95db01bd185a2d6c001a89394",
+          "bytes": 25861
+        },
+        "links.json": {
+          "sha256": "8371180d06d06d85d563774d4b25b4edb59661f244e0107d8996740227d3cb4b",
+          "bytes": 68
+        },
+        "peer-policy.js": {
+          "sha256": "fd894f33eec8a2f6e863a87744cb82f568c8b6f538e7a834877b6a32202861f8",
+          "bytes": 4380
+        },
+        "peer.js": {
+          "sha256": "c0a2d53f263a2e58c202499f29461611465bcce0a0a91ab9eab0463a373b1811",
+          "bytes": 5220
+        },
+        "runtime/action-bridge.js": {
+          "sha256": "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc",
+          "bytes": 169
+        },
+        "runtime/action-transport.js": {
+          "sha256": "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65",
+          "bytes": 15375
+        },
+        "runtime/actions.js": {
+          "sha256": "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a",
+          "bytes": 14028
+        },
+        "runtime/byok.js": {
+          "sha256": "da921db02f6817c037ec88f155160c8aca404bd62b0f0f3bb85c42451e56c73c",
+          "bytes": 9094
+        },
+        "runtime/cruse-render.js": {
+          "sha256": "f584709652aa5deccb9063667d79afb46b8e0e7d6bde92e3980d330d14e19d32",
+          "bytes": 11775
+        },
+        "runtime/cruse.js": {
+          "sha256": "ee53db4db813441f67041870348ecbcfa6e82b1e9c095cc05fd7fbac711a0510",
+          "bytes": 10813
+        },
+        "runtime/discovered-actions.js": {
+          "sha256": "b6003453bdb00fd51e2920ca505966aec031ea81a5f5c24f7c72845e1c5f0d65",
+          "bytes": 7872
+        },
+        "runtime/engine.js": {
+          "sha256": "25a200d942ebd4710a30f79d61d7b62ef208a49d6eba69cea46be2f5e36ed412",
+          "bytes": 32777
+        },
+        "runtime/enter-key.js": {
+          "sha256": "b77bfd17b62748f36a3c2eb0e18546a2c0942a03b76b6504cf546e03466d0098",
+          "bytes": 1081
+        },
+        "runtime/execution-stream.js": {
+          "sha256": "ffe6bdd5e627535708f2c19ce6eec5bb5a7c0fac0fab9141fba569fc4341ad66",
+          "bytes": 6926
+        },
+        "runtime/form-actions.js": {
+          "sha256": "220dddb5bc109fd6a53d988cf0d242aea37a07e5a491284207c85eb888c296e6",
+          "bytes": 15711
+        },
+        "runtime/generated/agent-runner.bundle.js": {
+          "sha256": "c8851e5d28fc751d2ead9f809e66c60d2d3595ed80cb136e59f2219452974a61",
+          "bytes": 1573971
+        },
+        "runtime/generated/graph.gen.mjs": {
+          "sha256": "d3344326b105069bfd7cd2de2bfa42a5e8963f88859a0fc33e678c5113b624af",
+          "bytes": 2339
+        },
+        "runtime/generated/sly_data.gen.mjs": {
+          "sha256": "653d3d6988109151f3200636ac4f143d66d4e363d4f1ab03af00216ee3c70c04",
+          "bytes": 1241
+        },
+        "runtime/generated/validation.gen.mjs": {
+          "sha256": "fc56d29878e18fa94f988311fe60f5f2e7823a45498f43139f87619015a59b3a",
+          "bytes": 2088
+        },
+        "runtime/hocon.js": {
+          "sha256": "1a7e327aeb624db029f75b0426030138fb9ce3cd9573af73aef98d0a820e7da2",
+          "bytes": 7654
+        },
+        "runtime/in-use-line.js": {
+          "sha256": "242003d81f1a92d252fe54f1ea32e9f1e0f1a43ec869bd28f976013c4468afe6",
+          "bytes": 3917
+        },
+        "runtime/index.js": {
+          "sha256": "2d363cc0b092719dd8502b3ec99be0f7b70dd391fbf9bd17d3945e15cadede7e",
+          "bytes": 6160
+        },
+        "runtime/kernel.js": {
+          "sha256": "23b11e3f03872a7bee1ae7685c7ca534e0cb1db0e2cfa9bc73ae2cb28a874083",
+          "bytes": 9929
+        },
+        "runtime/langchain-runner.mjs": {
+          "sha256": "eba4db2a9305f75405312930628123e61f503f8d1b1132a185a23ee04f14f137",
+          "bytes": 6593
+        },
+        "runtime/LICENSE.txt": {
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+          "bytes": 10173
+        },
+        "runtime/llm.js": {
+          "sha256": "6ee4aa0e5bfe09264c51b9eb56900543bfe4e169a209db5c5a724ecc53bd78d0",
+          "bytes": 12776
+        },
+        "runtime/mcp.js": {
+          "sha256": "eb2b5a46fd24affbd6e009e6941c9929e5a11cd1e88e70b90c609a045fcfd128",
+          "bytes": 7152
+        },
+        "runtime/model.js": {
+          "sha256": "c59cfcf895e3b7957459b0d79741754f02f73c45eabf513bfb17a7c0a8194345",
+          "bytes": 2994
+        },
+        "runtime/openrouter-connect.js": {
+          "sha256": "17aa008b4e03d320d6d265c8fd5e0cea4553859ccb3297a879a9a3341e5eebb6",
+          "bytes": 15103
+        },
+        "runtime/otari-connect.js": {
+          "sha256": "7b9cc54eb9b7f61846f17f1db10c2b524decacd06ecead3de610f0d146e128ba",
+          "bytes": 14900
+        },
+        "runtime/provider-error.js": {
+          "sha256": "80fb6d491009e5867ea54e13419dbeb2f795ca5df4609e5f8d4340464acf80a1",
+          "bytes": 4226
+        },
+        "runtime/provider-http-error.js": {
+          "sha256": "3e95504ec3d900f5b12c47245bcafeaf8a5b079cf5f2c204ab3b5baffef1c3ab",
+          "bytes": 6170
+        },
+        "runtime/README.md": {
+          "sha256": "ce713080df66304586221bbaac79694d6a88a5127dce12267d4cb9eadc195082",
+          "bytes": 15889
+        },
+        "runtime/remote.js": {
+          "sha256": "bd431f1dd15d0034799e2842ae7139faf9c61217b128528ffd277febaf57efe9",
+          "bytes": 4085
+        },
+        "runtime/runner.js": {
+          "sha256": "04b0e80ecb75c78d4d79a0291b220350c99294f4e513ba4fe4eb9bf90f56141a",
+          "bytes": 38211
+        },
+        "runtime/sandbox-worker.js": {
+          "sha256": "21a94a5ccd3b3605f0fcd4f6e34d19355e1ac341cb585f5e65cb2fcc0ee4d527",
+          "bytes": 6449
+        },
+        "runtime/sandbox.js": {
+          "sha256": "8c95eb35b871fc44db614d80d5bb7472df9fb0dc8b877b388d6c7c33298d0cea",
+          "bytes": 5485
+        },
+        "runtime/trace.js": {
+          "sha256": "b2186480f683649795f76ce371241da1c53c24cfcb140f0c57487caf5c7e0f43",
+          "bytes": 2047
+        },
+        "runtime/trusted-types.js": {
+          "sha256": "a9396b43a7d4e5440cb646844f2f31f59a2802589aafd5abd1c8e5d9289a8b65",
+          "bytes": 1891
+        },
+        "runtime/turn-control.js": {
+          "sha256": "f291b4733b3b08860b3516f6feffca433b9d7b3939993aa626e9996ebe6eabca",
+          "bytes": 4069
+        },
+        "runtime/turn-status.js": {
+          "sha256": "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0",
+          "bytes": 2559
+        },
+        "runtime/ui.js": {
+          "sha256": "a766f18afe05e98813d1f7dfd66f3bb94082a1a46a851db6bf24b18218421202",
+          "bytes": 103566
+        },
+        "runtime/web-crypto.js": {
+          "sha256": "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361",
+          "bytes": 3920
+        },
+        "site.js": {
+          "sha256": "189f8935a046be9a887ca621ec9ec9144b50ba18dc77572d56542fa731e34f8e",
+          "bytes": 1846
+        },
+        "transport_company.hocon": {
+          "sha256": "ae0cbe998bec44fb502866e6539b1a18dbecb8e43d0175d834d559935d312f3c",
+          "bytes": 2274
+        },
+        "transport_company.network.json": {
+          "sha256": "684d383ae769e5a142432bd562f6839046873543b46b9d3cfa41ebe18fb8ed81",
+          "bytes": 1835
+        },
+        "transport-model.js": {
+          "sha256": "8898b0ffe322a8231d336226db2ca837eeac38861bc9d8f48dafeb56ead2d3c2",
+          "bytes": 1797
+        },
+        "transport.js": {
+          "sha256": "258b1ee8def42db5239be61dde55cdc548c0ed73fe952102e8506eb6774e4f03",
+          "bytes": 2255
+        },
+        "wiring.js": {
+          "sha256": "07b53a15083998374ef2b9da8b80b989b1fcb7a9a3b88568a9f724296c69913d",
+          "bytes": 3272
+        }
+      }
+    }
+  }
+}

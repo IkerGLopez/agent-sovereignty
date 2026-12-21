@@ -153,6 +153,11 @@ pnpm run test:e2e                   # browser/model-dependent E2E flows, separat
 `tests/contract` and `tests/adversarial`. It never calls a model provider or the network.
 `pnpm run test:e2e` drives the browser flows and is not part of `pnpm test`.
 
+The deployed artifact digest list is `docs/evidence/T-051-freeze-digests.json`;
+`node scripts/freeze-probe.mjs --check` re-fetches every recorded path from the three live
+origins and fails on any digest change or lost reachability (run on the submission day and
+during the judging window).
+
 Observed results are recorded with the command output in `docs/evidence/` (for example
 `docs/evidence/T-042-regression-suite.md`, `docs/evidence/T-040-adversarial.md` and
 `docs/evidence/T-052-public-repository.md`). The latest observed run for this repository
