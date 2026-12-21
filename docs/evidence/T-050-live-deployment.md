@@ -27,9 +27,14 @@ origin-c from inside their own directories so only origin-b carries the Function
 
 | Origin | Project | Production URL | Last deployment URL | Functions bundle |
 | --- | --- | --- | --- | --- |
-| A | `agent-sovereignty-origin-a` | https://agent-sovereignty-origin-a.pages.dev | https://d6b747a9.agent-sovereignty-origin-a.pages.dev | no (static only) |
-| B | `agent-sovereignty-origin-b` | https://agent-sovereignty-origin-b.pages.dev | https://f9a05a24.agent-sovereignty-origin-b.pages.dev | yes (`functions/api/*`) |
-| C | `agent-sovereignty-origin-c` | https://agent-sovereignty-origin-c.pages.dev | https://4e5c28b2.agent-sovereignty-origin-c.pages.dev | no (static only) |
+| A | `agent-sovereignty-origin-a` | https://agent-sovereignty-origin-a.pages.dev | https://fad8f0d5.agent-sovereignty-origin-a.pages.dev | no (static only) |
+| B | `agent-sovereignty-origin-b` | https://agent-sovereignty-origin-b.pages.dev | https://162b912c.agent-sovereignty-origin-b.pages.dev | yes (`functions/api/*`) |
+| C | `agent-sovereignty-origin-c` | https://agent-sovereignty-origin-c.pages.dev | https://74c25685.agent-sovereignty-origin-c.pages.dev | no (static only) |
+
+The deployments in the table were made from clean commit `da09f88` (wiring, tests, evidence).
+The `SUB-QUOTA-01` Function trace below was recorded on the immediately preceding deployment
+of the same bytes (`f9a05a24-0a96-4275-82fb-c2a6fe694038` for origin B; the clean redeploy
+uploaded 0 changed files, `52 already uploaded` plus the same Functions bundle).
 
 Secrets/bindings previously provisioned on origin-b (T-035/T-036: nine certificate/MCP
 bindings, `OPENCODE_API_KEY`, `INFERENCE_SESSION_SIGNING_KEY`, `INFERENCE_KILL_SWITCH`,
@@ -122,10 +127,12 @@ reports `outcome: "ok"` for all 17.
 From the code path exercised (outbound `fetch` sites): `scenario/origin-b/session-certificate-endpoint.js`
 and `scenario/origin-b/mcp-backend.js` make no outbound `fetch` → **0 subrequests** per
 invocation; `scenario/origin-b/inference-proxy.js` checks the budget gate (`:822-823`) before
-the only provider `fetch` (`:834`), so the 11 non-admitted inference invocations make **0**
-provider calls and the one admitted `POST /api/inference/chat/completions` makes **1**
-provider subrequest. Total across the recorded trace: **1 subrequest**, max **1 per invocation**
-against the 50-per-invocation Free-plan limit.
+the only provider `fetch` (`:834`), so the 11 inference invocations (3 `GET /api/inference`,
+1 `POST /api/inference/session`, 7 `POST /api/inference/chat/completions`) split into 10
+non-admitted invocations that make **0** provider calls and the one admitted `POST
+/api/inference/chat/completions` (200) that makes **1** provider subrequest. Total across the
+recorded trace: **1 subrequest**, max **1 per invocation** against the 50-per-invocation
+Free-plan limit.
 
 ### Free-plan comparison
 
@@ -138,10 +145,38 @@ limiter or a paid-plan feature.
 
 ### Dashboard usage read (owner)
 
-Pending: the token has no analytics permission (Cloudflare GraphQL `workersInvocationsAdaptive`
-answered `authorization denied`), so the dashboard read is supplied by the owner for the
-window **2026-12-21 (UTC)** and recorded here:
+The token has no analytics permission (Cloudflare GraphQL `workersInvocationsAdaptive`
+answered `authorization denied`), so the owner supplied two dashboard captures for
+**2026-12-21 (UTC)** after the recorded trace:
 
-- Workers & Pages → `agent-sovereignty-origin-b` metrics: requests, errors, CPU time.
-- Workers & Pages account usage: Workers requests used vs 100,000/day.
-- D1 `agent-sovereignty-inference-budget`: rows read/written vs 100,000 writes/day.
+- Workers & Pages → `agent-sovereignty-origin-b` metrics: **Requests Success 72, Errors 0**;
+  **Subrequests 12**; error breakdown all 0 (Internal 0, Script Threw Exception 0, Exceeded CPU
+  Time Limits 0, Exceeded Memory 0, Client Disconnected 0; "No data is available for this time
+  range"); Median CPU Time percentiles: 50th **2,539**, 75th **4,235**, 99th **13,983**, 99.9th
+  **13,983** (chart axis labelled `ms`, ticks 0–15,000; recorded as displayed, no conversion
+  assumed).
+- Account Usage (Today): **Requests today 72 / 100,000**; **Observability events today
+  0 / 200,000**.
+- D1 `agent-sovereignty-inference-budget`: the dashboard page was not located in the owner's
+  console session; from the probe's own D1 query the `budget_ledger` table held 17 rows across
+  the recorded run, and each admitted provider request adds one ledger row (Free-tier limit
+  100,000 row writes/day, `[O12]`, `[L22]`). Rows-read/written figures are not captured.
+
+Comparison: 72 requests today is 0.072 % of the 100,000/day Free request quota; 12 subrequests
+across the day against a 50-per-invocation limit; 0 errors including 0 Exceeded CPU Time
+Limits; the recorded trace's own CPU samples were 0–2 ms per invocation (total 13 ms across 17
+invocations) and the dashboard percentiles are recorded above as displayed. No design element
+assumes a Durable Object, a cross-location limiter or a paid-plan feature.
+
+## Native review
+
+`gentle_review` lineage `review-d08bd1d92a6e9b86` (candidate `sha256:6ab03dee…`, tier medium,
+lenses risk/readability/reliability, three reviewer runs) **approved**; authority acknowledged
+and burned. Non-blocking advisories: `R1-deployment-identifiers` (risk, suggestion: account and
+D1 identifiers in evidence are infrastructure identifiers, not credentials — already present in
+T-007/T-036 evidence, kept), `R2-001` (readability, warning: non-admitted inference count
+wording — fixed above to 10 non-admitted out of 11 inference invocations), `R3-001` (reliability,
+suggestion: origin constants re-hardcoded in six test files alongside the harness constants —
+optional follow-up), `R3-002` (reliability, suggestion: `peer-02` regex interpolates the peer
+host from the harness constant instead of pinning the literal — optional follow-up; the literal
+pins remain in `tests/unit/t-030`/`t-033` and the harness constants).
