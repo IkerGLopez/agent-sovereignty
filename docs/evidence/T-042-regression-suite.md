@@ -50,10 +50,11 @@ tree of this task.
 `tests/integration/adv-llm-01.test.mjs` / `tests/integration/adv-llm-03.test.mjs` (the contract
 and adversarial globs), and it excludes `tests/e2e` (asserted in the contract test).
 
-Offline: the suite needs no deployed origin, model provider or network. Every `http(s)` literal in
-the offline test files is a loopback address or an `.example` host name; the harnesses bind loopback
-servers only. The browser/model-dependent E2E suite (`pnpm run test:e2e`) was **not** run here and
-does not run under `pnpm test`.
+Offline: the suite needs no deployed origin, model provider or network; the harnesses bind loopback
+servers only, and the non-loopback `http(s)` literals that appear in offline test files (synthetic
+`.pages.dev`, `api.otari.ai`, `opencode.ai` names in manifest/fixture data) are never contacted.
+The browser/model-dependent E2E suite (`pnpm run test:e2e`) was **not** run here and does not run
+under `pnpm test`.
 
 ## Guarantee → requirement → task → test matrix
 
