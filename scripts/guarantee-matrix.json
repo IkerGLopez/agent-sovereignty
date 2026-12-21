@@ -9,7 +9,7 @@
   "expectedUnresolvedNote": "The unresolved concrete ids the gate still expects: IT-RCP-07 (no other test file names or exercises it) and SEC-LLM-06 (the claim-scope sentence is documentation only). The eight name-only gaps of the T-042 record are carried by the declaration names of the tests that exercise their behaviour (odd/tasks/review-closeout.md S3). The gate fails when an id outside this list is unresolved or when an id in this list resolves (stale declaration); every listed id stays reported as a gap.",
   "sources": {
     "matrix": "plan.md:1961-2007 (§6.8.8)",
-    "polarity": "plan.md:1238-1248 (§6.6.4 Guarantee-to-test matrix: positive and negative evidence)",
+    "polarity": "plan.md:1238-1250 (§6.6.4 Guarantee-to-test matrix: positive and negative evidence)",
     "mandatoryBlocks": "constitution.md:184-223 ([CONST §4] Development Workflow and Acceptance)"
   },
   "guarantees": [
@@ -40,9 +40,9 @@
       "name": "deterministic enforcement",
       "requirements": ["CORE-01", "CORE-03", "SEC-03"],
       "tasks": ["T-011", "T-040"],
-      "tests": ["UT-DEC-01", "UT-DEC-02", "ADV-MODEL-01"],
-      "testsAsWritten": "`UT-DEC-01`, `UT-DEC-02`, `ADV-MODEL-01`",
-      "positive": ["UT-DEC-02"],
+      "tests": ["UT-DEC-01", "UT-DEC-02", "ADV-MODEL-01", "IT-MED-01"],
+      "testsAsWritten": "`UT-DEC-01`, `UT-DEC-02`, `ADV-MODEL-01`, `IT-MED-01`",
+      "positive": ["UT-DEC-02", "UT-DEC-01"],
       "negative": ["ADV-MODEL-01", "IT-MED-01"],
       "acceptance": "Same input, byte-identical decision record"
     },
@@ -97,8 +97,8 @@
       "tasks": ["T-004", "T-021", "T-024", "T-026", "T-027"],
       "tests": ["IT-CHOKE-01", "IT-CHOKE-02", "IT-MED-01", "IT-MED-02", "IT-MED-03", "IT-MED-04", "IT-MED-05", "IT-MED-06", "IT-MED-07", "IT-MED-08", "IT-MED-09", "UT-FC-01", "IT-FC-02"],
       "testsAsWritten": "`IT-CHOKE-01`, `IT-CHOKE-02`, `IT-MED-01…06`, `IT-MED-07`, `IT-MED-08`, `IT-MED-09`, `UT-FC-01`, `IT-FC-02`",
-      "positive": ["IT-CHOKE-01", "IT-CHOKE-02"],
-      "negative": ["IT-FC-02", "UT-FC-01", "IT-MED-06", "IT-MED-07", "IT-MED-08", "IT-MED-09"],
+      "positive": ["IT-CHOKE-01", "IT-CHOKE-02", "IT-MED-05"],
+      "negative": ["IT-FC-02", "UT-FC-01", "IT-MED-01", "IT-MED-02", "IT-MED-03", "IT-MED-04", "IT-MED-06", "IT-MED-07", "IT-MED-08", "IT-MED-09"],
       "acceptance": "Zero fetches for a refused destination; runtime module tree byte-identical; no channel inside the perimeter left undeclared"
     },
     {
@@ -109,7 +109,7 @@
       "tests": ["ADV-LLM-01", "UT-LLM-02", "ADV-LLM-03", "UT-LLM-04", "SEC-LLM-05", "SEC-LLM-06"],
       "testsAsWritten": "`ADV-LLM-01`, `UT-LLM-02`, `ADV-LLM-03`, `UT-LLM-04`, `SEC-LLM-05`, `SEC-LLM-06`",
       "positive": ["ADV-LLM-01", "UT-LLM-02"],
-      "negative": ["ADV-LLM-03", "UT-LLM-04", "SEC-LLM-06"],
+      "negative": ["ADV-LLM-03", "UT-LLM-04", "SEC-LLM-05", "SEC-LLM-06"],
       "acceptance": "The captured prompt holds references and predicates only",
       "scopeLimit": "Evidenced only at declared sinks; see the scope-limit gap below"
     }

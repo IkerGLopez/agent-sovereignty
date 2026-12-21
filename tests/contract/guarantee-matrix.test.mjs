@@ -559,6 +559,24 @@ test("S2 closeout: UNKNOWN_UNRESOLVED_TEST_ID fails a declared id that no matrix
   assert.match(text, /^FAILED:/m);
 });
 
+test("S4 closeout: the committed matrix carries no polarity discrepancy and pins the completed map", async () => {
+  const matrix = await loadMatrix(MATRIX);
+  const result = checkMatrix(matrix, { index: await buildTestIndex(ROOT) });
+
+  assert.equal(result.ok, true, `the committed matrix passes: ${JSON.stringify(result.failures)}`);
+  assert.deepEqual(result.gaps.polarity, [], "§6.6.4 and §6.8.8 agree on every guarantee row");
+  assert.match(formatReport(result), /Polarity discrepancies \(0\)/);
+
+  const byId = new Map(result.guarantees.map((row) => [row.id, row]));
+  assert.deepEqual(byId.get("[G3]").positive, ["UT-DEC-02", "UT-DEC-01"], "[G3] positive evidence includes UT-DEC-01");
+  assert.ok(byId.get("[G3]").tests.includes("IT-MED-01"), "[G3] §6.8.8 test list includes IT-MED-01");
+  for (const id of ["IT-MED-01", "IT-MED-02", "IT-MED-03", "IT-MED-04"]) {
+    assert.ok(byId.get("[G8]").negative.includes(id), `[G8] negative evidence includes ${id}`);
+  }
+  assert.ok(byId.get("[G8]").positive.includes("IT-MED-05"), "[G8] positive evidence includes IT-MED-05");
+  assert.ok(byId.get("[G9]").negative.includes("SEC-LLM-05"), "[G9] negative evidence includes SEC-LLM-05");
+});
+
 test("S2 closeout: EXPECTED_UNRESOLVED_MALFORMED fails a non-array expectedUnresolvedTestIds", async () => {
   const matrix = await loadMatrix(MATRIX);
   const index = await buildTestIndex(ROOT);
