@@ -120,10 +120,10 @@ deleted; the original lockfile document is preserved). The parent approved keepi
 lockfile with the `packageManager` pin, and `pnpm install --frozen-lockfile --offline` exits 0 with
 it (`Lockfile is up to date, resolution step is skipped`).
 
-**R3-ci-never-executed remains unverified.** `pnpm-lock.yaml` is committed alongside the pin, the
-package manager is now pinned, and the workflow YAML is asserted by the contract test, but actual
-GitHub Actions execution is unverified until the branch is pushed — no claim of a green remote run
-is made here.
+**R3-ci-never-executed closed after the push.** At T1 time the branch was not pushed, so no remote
+run existed; after `main` reached `a06119c` and `feat/phase4-evaluation` reached `fab11fa`, the
+owner reported the `ci` workflow run green (2026-12-21). `pnpm-lock.yaml` is committed alongside the
+pin, the package manager is pinned, and the workflow YAML is asserted by the contract test.
 
 ## S4 — observed runs (final candidate of T1)
 
@@ -140,10 +140,9 @@ is made here.
 
 ## What remains unverified
 
-- Remote GitHub Actions execution of the workflow (R3-ci-never-executed): the branch has not been
-  pushed, so no remote run exists. `pnpm-lock.yaml` is committed with the `packageManager` pin and
-  `pnpm install --frozen-lockfile --offline` exits 0 locally; the hosted runner's own run is only
-  observable after a push.
+- None from T1's scope: `R3-ci-never-executed` is closed by the owner-reported green `ci` run on
+  GitHub Actions after the push of `main` (`a06119c`) and `feat/phase4-evaluation` (`fab11fa`),
+  recorded in `docs/evidence/T-042-regression-suite.md`.
 - `pnpm run test:e2e` (browser + model provider) was not run; it is the separate documented command
   and is never invoked by `pnpm test`.
 - No live origin probe (`node scripts/live-probes.mjs --origin ...`) was run; only `--self-test`.

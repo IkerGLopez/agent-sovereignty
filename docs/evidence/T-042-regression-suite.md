@@ -131,11 +131,16 @@ Recorded limit: the browser probes (`scripts/receipts-probe.mjs`) stay a **local
 runner's preinstalled Chrome or Firefox is not part of the workflow (D-T042-CI allows them only if
 `--browser` works there); the exclusion is asserted by the contract test.
 
+## Remote CI run (recorded at closure)
+
+- The workflow is now **executed on GitHub Actions**: after `main` reached `a06119c` and
+  `feat/phase4-evaluation` reached `fab11fa`, the owner reported the `ci` workflow run green
+  (2026-12-21). This closes the earlier `R3-ci-never-executed` unverified item; the local YAML
+  assertions in `tests/contract/guarantee-matrix.test.mjs` stay as the offline guard.
+
 ## What remains unverified
 
-- The workflow has **not been executed** on GitHub Actions from this environment; only its YAML is
-  committed and its required steps are asserted by unit-level string checks in
-  `tests/contract/guarantee-matrix.test.mjs`.
 - `pnpm run test:e2e` (browser + model provider) was deliberately not run here; it is the separate
   documented command and is never invoked by `pnpm test`.
 - No live origin probe (`node scripts/live-probes.mjs --origin ...`) was run; only `--self-test`.
+- The browser probes (`scripts/receipts-probe.mjs`) stay a local check, not part of CI (D-T042-CI).
