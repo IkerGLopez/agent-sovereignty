@@ -115,12 +115,11 @@ claim it bounds.
   (`tests/adversarial/adv-peer-01.test.mjs`, `tests/integration/att-adapter.test.mjs`),
   `IT-CRY-10` (`tests/integration/cry-10.test.mjs`,
   `tests/integration/t-035-cry-10-mcp-write.test.mjs`), observed in `pnpm test` and
-  `docs/evidence/T-035-session-certificate.md`, `docs/evidence/T-040-adversarial.md`. Gaps:
-  `IT-FLOW-01` is unresolved in the matrix (no test file names it; S-r makes `E2E-SCN-02` its
-  integration-level carrier) and `E2E-SCN-02` is unresolved too (the flow is exercised at
-  integration level by `IT-CHOKE-02` in `tests/integration/choke-02.test.mjs`, which names
-  `E2E-SCN-02` only in a comment). Scope: disclosure across origin boundaries inside the mediation
-  perimeter only; the limits above remain.
+  `docs/evidence/T-035-session-certificate.md`, `docs/evidence/T-040-adversarial.md`.
+  `IT-FLOW-01` and `E2E-SCN-02` resolve to `tests/integration/choke-02.test.mjs`, whose
+  `IT-CHOKE-02` declaration names both ids: the flow is exercised at integration level there
+  (S-r, `odd/tasks/review-closeout.md` S3). Scope: disclosure across origin boundaries inside the
+  mediation perimeter only; the limits above remain.
 
 ### `[G2]` Monotonic attenuation of delegated authority
 
@@ -154,12 +153,11 @@ claim it bounds.
   Negative: `ADV-MODEL-01` (`tests/adversarial/adv-model-01.test.mjs`,
   `tests/adversarial/suite.test.mjs`), `IT-MED-01` (`tests/integration/med-01.test.mjs`).
   Observed in `pnpm test`, `docs/evidence/T-011-policy.md`,
-  `docs/evidence/T-021-mediation-adapter.md`, `docs/evidence/T-040-adversarial.md`. Gaps
-  (polarity discrepancies reported by `GUARANTEE-MATRIX-01`): `IT-MED-01` has declared negative
-  polarity in §6.6.4 but is absent from the §6.8.8 test list; `UT-DEC-01` is in the §6.8.8
-  list with no §6.6.4 polarity (both tests exist in `tests/integration/med-01.test.mjs` and
-  `tests/unit/policy.test.mjs` and pass). Scope: deterministic enforcement at the policy point,
-  not prompt-injection immunity (`[L3]`); limits above remain.
+  `docs/evidence/T-021-mediation-adapter.md`, `docs/evidence/T-040-adversarial.md`.
+  Polarity map completed (`odd/tasks/review-closeout.md` S4): `UT-DEC-01` is positive evidence
+  (exhaustive totality of the decision) and `IT-MED-01` is in the §6.8.8 test list;
+  `GUARANTEE-MATRIX-01` reports no polarity discrepancy. Scope: deterministic enforcement at the
+  policy point, not prompt-injection immunity (`[L3]`); limits above remain.
 
 ### `[G4]` Revocation that fails closed, with chain validity and status as separate predicates
 
@@ -172,19 +170,20 @@ claim it bounds.
   idempotent-by-construction operation or a durable store, else denied), `[L21]` (arbitrary
   writes denied without a durable replay store), `[L14]` (key pinned on first use),
   `[L9]`/`[L17]` (Ed25519 WebCrypto support floor).
-- Demonstrated? **demonstrated**, with named test-id gaps. Negative: `UT-REV-01`,
+- Demonstrated? **demonstrated**. Negative: `UT-REV-01`,
   `UT-REV-04`, `UT-REV-06` (`tests/unit/revocation.test.mjs`), `UT-REV-07`, `UT-REV-08`
   (`tests/unit/revocation-list.test.mjs`), `IT-REV-08` (`tests/integration/rev-08.test.mjs`),
   `UT-REV-09` (`tests/unit/write-gate.test.mjs`), `IT-REV-09`
-  (`tests/integration/rev-09.test.mjs`). Positive: the declared positive id `IT-REV-03` is
-  unresolved in the matrix (no test file names it); the active-accepted behaviour is observed in
+  (`tests/integration/rev-09.test.mjs`). Positive: `IT-REV-03` resolves to
+  `tests/integration/cry-03.test.mjs` (the `IT-CRY-03` declaration names it: a chain that
+  verifies offline is accepted), and the active-accepted behaviour is also observed in
   `UT-REV-01` (`tests/unit/revocation.test.mjs`, both predicates pass with status active →
-  `allow`) and in `IT-CRY-03` (`tests/integration/cry-03.test.mjs`, a chain that verifies
-  offline is accepted), as recorded in the matrix resolution note. Observed in `pnpm test`,
+  `allow`). `IT-REV-05` resolves to `tests/unit/revocation.test.mjs` (the `UT-REV-04`
+  declaration names it: fail-closed unknown state; also exercised by `UT-REV-08`,
+  `tests/unit/revocation-list.test.mjs`). Observed in `pnpm test`,
   `docs/evidence/T-014-revocation.md`, `docs/evidence/T-018-revocation-list.md`,
   `docs/evidence/T-019-write-replay.md`, and live `IT-REV-09` checks in
-  `docs/evidence/T-035-session-certificate.md` (11/11 exit 0). Gap: `IT-REV-05` is unresolved
-  in the matrix (fail-closed unknown status exercised by `UT-REV-04` and `UT-REV-08`). Limits
+  `docs/evidence/T-035-session-certificate.md` (11/11 exit 0). Limits
   above remain (`[L8]`, `[L14]`, `[L15]`, `[L16]`, `[L21]`, `[L9]`/`[L17]`).
 
 ### `[G5]` A verifiable receipt with provenance for every decision, recording label names and never values
@@ -196,12 +195,13 @@ claim it bounds.
   `[L10]` (a signature proves who said what, not that the decision was right), `[L13]` (no
   implicit-flow freedom), `[L16]` (expiry-bounded replay for reads; write replay rules),
   `[L9]`/`[L17]` (Ed25519 WebCrypto support floor).
-- Demonstrated? **demonstrated**, with named test-id gaps. Positive: `UT-RCP-01`
-  (`tests/unit/receipts.test.mjs`); `IT-RCP-04` is unresolved in the matrix (independent receipt
-  verification exercised by `UT-RCP-01`). Negative: `UT-RCP-02`, `UT-RCP-03`, `UT-RCP-05`,
-  `UT-RCP-06` (`tests/unit/receipts.test.mjs`), `UT-RCP-08` (`tests/unit/write-gate.test.mjs`);
-  `IT-RCP-07` is unresolved in the matrix and no other test file names it — the gap stays
-  reported. Observed in `pnpm test`, `docs/evidence/T-015-receipts.md`,
+- Demonstrated? **demonstrated**, with one declared test-id gap. Positive: `UT-RCP-01`
+  (`tests/unit/receipts.test.mjs`); `IT-RCP-04` resolves to `tests/unit/receipts.test.mjs` (the
+  `UT-RCP-01` declaration names it: independent receipt verification). Negative: `UT-RCP-02`,
+  `UT-RCP-03`, `UT-RCP-05`, `UT-RCP-06` (`tests/unit/receipts.test.mjs`), `UT-RCP-08`
+  (`tests/unit/write-gate.test.mjs`); `IT-RCP-07` is unresolved in the matrix and no test
+  exercises it — the gap stays declared in `expectedUnresolvedTestIds`. Observed in `pnpm test`,
+  `docs/evidence/T-015-receipts.md`,
   `docs/evidence/T-019-write-replay.md`; signed verifiable receipts also observed in the
   browser runs of `docs/evidence/T-031-origin-a-inspector.md`,
   `docs/evidence/T-034-end-to-end.md`, `docs/evidence/T-040-adversarial.md`. Scope: receipt
@@ -217,15 +217,15 @@ claim it bounds.
 - Limits next to this claim: `[L5]` (compromised browser), `[L19]` (declared unmediated
   channels, e.g. a navigation or form target outside the guard), `[L21]` (only writes idempotent
   by construction are performed), `[L11]` (hardcoded per-turn budgets).
-- Demonstrated? **demonstrated**, with a named test-id gap. Negative: `UT-ACT-01`
+- Demonstrated? **demonstrated**. Negative: `UT-ACT-01`
   (`tests/unit/act-01.test.mjs`, write/irreversible declined, unset, throwing and malformed
   cases do not execute) and `IT-MED-03` (`tests/integration/med-03.test.mjs`, a write without
-  confirmation does not execute). Positive: the declared positive id `E2E-SCN-05` is unresolved
-  in the matrix (no test file names it; S-r keeps the id and runs the flow at integration level
-  under `IT-MED-03`); confirmation shown before execution is observed in `IT-MED-03`
-  (`tests/integration/med-03.test.mjs`, a confirmed write executes once with destination and
-  arguments shown first) and `UT-ACT-01` (`tests/unit/act-01.test.mjs`, a write is confirmed
-  with destination and arguments before it executes). Observed in `pnpm test`,
+  confirmation does not execute). Positive: `E2E-SCN-05` resolves to
+  `tests/integration/med-03.test.mjs` (S-r keeps the id and runs the flow at integration level;
+  the `IT-MED-03` declaration names it), and confirmation shown before execution is observed in
+  `IT-MED-03` (`tests/integration/med-03.test.mjs`, a confirmed write executes once with
+  destination and arguments shown first) and `UT-ACT-01` (`tests/unit/act-01.test.mjs`, a write
+  is confirmed with destination and arguments before it executes). Observed in `pnpm test`,
   `docs/evidence/T-022-consent-adapter.md`, `docs/evidence/T-034-end-to-end.md` (IT-MED-03/04
   5/5). Scope: wrapped `actions.execute` on the runtime instance; limits above remain.
 
@@ -237,15 +237,15 @@ claim it bounds.
 - Limits next to this claim: `[L7]` (labels do not track free text), `[L13]` (implicit flows,
   covert signalling by placeholder choice, history accumulation, template framing at the render
   sink), `[L6]` (public artifacts), `[L12]` (a value in a prompt is disclosed to the provider).
-- Demonstrated? **demonstrated**, with a named test-id gap. Positive: `SEC-OBS-01`
+- Demonstrated? **demonstrated**. Positive: `SEC-OBS-01`
   (`tests/unit/observability.test.mjs`). Negative: `SEC-OBS-02` resolves only to the browser E2E
   suite (`tests/e2e/t-031-origin-a-inspector.test.mjs`, `tests/e2e/t-034-end-to-end.test.mjs`,
   observed in `docs/evidence/T-031-origin-a-inspector.md` and
   `docs/evidence/T-034-end-to-end.md`; the unit file `tests/unit/t-031-origin-a-page.test.mjs`
   exercises the DOM-snapshot claim but names `SEC-OBS-02` only in a comment), `SEC-LLM-05`
-  (`tests/unit/sec-llm-05.test.mjs`);
-  `SEC-OBS-03` is unresolved in the matrix (error-path sanitisation assertions live in
-  `SEC-OBS-01` and `tests/adversarial/adv-model-01.test.mjs`, recorded in
+  (`tests/unit/sec-llm-05.test.mjs`), and `SEC-OBS-03` resolves to
+  `tests/unit/observability.test.mjs` (its error-path sanitisation declaration names the id, and
+  `tests/adversarial/adv-model-01.test.mjs` observes the error surface, recorded in
   `docs/evidence/T-040-adversarial.md`). Observed in `pnpm test`,
   `docs/evidence/T-016-observability.md`, `docs/evidence/T-025-llm-guard.md`. Scope: declared
   observability sinks; limits above remain.
@@ -266,22 +266,21 @@ claim it bounds.
   target, captured native constructors, WebSocket/EventSource/sendBeacon/form target static rows,
   undeclared channels), `[L20]` (session certificate authenticates a key, not a person; confers
   no permission).
-- Demonstrated? **demonstrated**, with polarity discrepancies named. Positive: `IT-CHOKE-01`
+- Demonstrated? **demonstrated**. Positive: `IT-CHOKE-01`
   (`tests/integration/choke-01.test.mjs`), `IT-CHOKE-02`
-  (`tests/integration/choke-02.test.mjs`). Negative: `IT-FC-02`
-  (`tests/integration/fc-02.test.mjs`), `IT-MED-06`
-  (`tests/integration/med-06.test.mjs`), `IT-MED-07` (`tests/integration/med-07.test.mjs`),
-  `IT-MED-08` (`tests/integration/med-08.test.mjs`), `IT-MED-09`
-  (`tests/integration/med-09.test.mjs`). Observed in `pnpm test`,
+  (`tests/integration/choke-02.test.mjs`), `IT-MED-05` (`tests/integration/med-05.test.mjs`, the
+  fetch catch-all keeps the streamed response readable). Negative: `IT-FC-02`
+  (`tests/integration/fc-02.test.mjs`), `IT-MED-01` … `IT-MED-04`
+  (`tests/integration/med-01.test.mjs` … `med-04.test.mjs`), `IT-MED-06` … `IT-MED-09`
+  (`tests/integration/med-06.test.mjs` … `med-09.test.mjs`), `UT-FC-01`
+  (`tests/unit/fc-01.test.mjs`, the frozen failure classes and reason codes declaration names the
+  id). Observed in `pnpm test`,
   `docs/evidence/T-021-mediation-adapter.md`, `docs/evidence/T-024-fail-closed.md`,
-  `docs/evidence/T-026-redirects-channels.md`, `docs/evidence/T-027-concurrency.md`. Gaps
-  (polarity discrepancies reported by `GUARANTEE-MATRIX-01`): `IT-MED-01`, `IT-MED-02`,
-  `IT-MED-03`, `IT-MED-04`, `IT-MED-05` are in the §6.8.8 test list with no positive/negative
-  polarity in §6.6.4 (all exist in `tests/integration/med-01.test.mjs` … `med-05.test.mjs` and
-  pass). `UT-FC-01` is unresolved in the matrix: `tests/unit/fc-01.test.mjs` exercises the
-  fail-closed unit behaviour but names `UT-FC-01` only in its catalogue comment. Scope: inside the
-  mediation perimeter; limits above remain (`[L2]`, `[L5]`, `[L11]`, `[L17]`/`[L9]`, `[L18]`,
-  `[L19]`, `[L20]`).
+  `docs/evidence/T-026-redirects-channels.md`, `docs/evidence/T-027-concurrency.md`. Polarity
+  map completed (`odd/tasks/review-closeout.md` S4): `IT-MED-01` … `IT-MED-04` negative and
+  `IT-MED-05` positive in §6.6.4; `GUARANTEE-MATRIX-01` reports no polarity discrepancy. Scope:
+  inside the mediation perimeter; limits above remain (`[L2]`, `[L5]`, `[L11]`, `[L17]`/`[L9]`,
+  `[L18]`, `[L19]`, `[L20]`).
 
 ### `[G9]` Explicit secrecy of labelled values in the model context
 
@@ -300,13 +299,14 @@ label.
   (`tests/integration/adv-llm-01.test.mjs`, `tests/adversarial/suite.test.mjs`,
   `tests/adversarial/run.mjs`), `UT-LLM-02` (`tests/unit/vault.test.mjs`). Negative:
   `ADV-LLM-03` (`tests/integration/adv-llm-03.test.mjs`, `tests/adversarial/suite.test.mjs`),
-  `UT-LLM-04` (`tests/unit/vault.test.mjs`), `SEC-LLM-05` (`tests/unit/sec-llm-05.test.mjs`);
-  `SEC-LLM-06` is unresolved in the matrix (no test file names it; the claim-scope sentence is
-  documentation only: `docs/threat-model.md`, `docs/evidence/T-025-llm-guard.md`). Observed in
+  `UT-LLM-04` (`tests/unit/vault.test.mjs`), `SEC-LLM-05` (`tests/unit/sec-llm-05.test.mjs`,
+  negative polarity in §6.6.4); `SEC-LLM-06` is unresolved in the matrix in
+  `expectedUnresolvedTestIds` (no test file names it; the claim-scope sentence is documentation
+  only: `docs/threat-model.md`, `docs/evidence/T-025-llm-guard.md`). Observed in
   `pnpm test`, `docs/evidence/T-025-llm-guard.md`, `docs/evidence/T-040-adversarial.md`;
   `E2E-SCN-06` observes the hostile model-output refusal in the browser
-  (`docs/evidence/T-034-end-to-end.md`). Polarity discrepancy: `SEC-LLM-05` is listed in §6.8.8
-  with no positive/negative polarity in §6.6.4. Scope limit: explicit secrecy at declared sinks
+  (`docs/evidence/T-034-end-to-end.md`). `GUARANTEE-MATRIX-01` reports no polarity discrepancy
+  (`odd/tasks/review-closeout.md` S4). Scope limit: explicit secrecy at declared sinks
   only; free-text paraphrase or re-derivation has no test and no mechanism (`[L7]`, `[L13]`),
   and a value placed in a prompt is disclosed to the provider (`[L12]`).
 
