@@ -1,0 +1,19 @@
+# Third-party notices
+
+Agent Sovereignty's own source code is licensed under the MIT License (see `LICENSE`).
+The components and assets listed below remain under their own licences; their licence
+texts and notices are preserved in this repository. The project licence does not replace
+those licences.
+
+| Component | Source | Licence | Where it is used |
+| --- | --- | --- | --- |
+| Agentic Web reference runtime | `cognizant-ai-labs/agentic-web` at commit `5aa9057dbef821083660eedae26ed507f7c16784` (2026-12-15) | Apache-2.0 (`vendor/runtime/LICENSE.txt`) | `vendor/runtime/` and the per-site copies under `scenario/origin-a/runtime/`, `scenario/origin-b/runtime/`, `scenario/origin-c/runtime/`, `tests/poc/fixtures/site/runtime/`, `tests/poc/fixtures/peer/runtime/` — copied unchanged |
+| Agentic Web website scripts | same commit, `skills/agentify-website/scripts/` | Apache-2.0 | `vendor/scripts/build_network.mjs`, `vendor/scripts/check_partner.mjs` — copied unchanged |
+| Agentic Web bridge template | same commit, `skills/agentify-website/templates/bridge/` | Apache-2.0 | `vendor/templates/bridge/action-bridge.html` — copied unchanged |
+| Website template adaptation | `cognizant-ai-labs/agentic-web`, `skills/agentify-website/templates/site.js` (Apache-2.0) | Apache-2.0 | adapted into `scenario/origin-a/site.js`, `scenario/origin-b/site.js`, `scenario/origin-c/site.js`; the adaptation is stated in each file's header |
+| `@biscuit-auth/biscuit-wasm` 0.6.0 | npm package | Apache-2.0 | dependency in `package.json` and `pnpm-lock.yaml`; byte-identical copies of the published wasm glue and module under `scenario/origin-a/biscuit/` |
+| Libraries embedded in the vendored runtime bundle | `vendor/runtime/generated/agent-runner.bundle.js` | per the notices preserved in the file (including MIT-licensed libraries) | embedded in the runtime bundle; the notice text is kept at the top of the file |
+
+The vendor pin, the copied file list and the SHA-256 checksums are recorded in
+`docs/spec-baseline.md` and `vendor/README.md`. Scenario fixtures are synthetic and carry
+no real personal data.
