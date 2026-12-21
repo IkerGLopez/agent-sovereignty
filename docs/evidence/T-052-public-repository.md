@@ -87,3 +87,17 @@ follow-up commit.
   `https://github.com/IkerGLopez/agent-sovereignty.git`; making it public is a GitHub setting.
 - T-050 deploy, live-origin probes and `SUB-QUOTA-01` remain blocked on Cloudflare credentials
   in the session environment; the README's deployment section is updated by that work.
+
+## Public repository (closed 2026-12-21)
+
+- The owner made the repository public and asked for merge and push with `git.exe`:
+  `git.exe switch main` + `git.exe merge --ff-only feat/phase5-deployment-delivery`
+  fast-forwarded `main` from `697cba5` to `4246a70`; `git.exe push origin main`
+  (`697cba5..4246a70`) and `git.exe push -u origin feat/phase5-deployment-delivery` exited 0;
+  `git.exe ls-remote origin` shows both refs at `4246a705433f8f9e99ed46388096cb02edca5674`.
+- Anonymous verification after the push:
+  `GET https://api.github.com/repos/IkerGLopez/agent-sovereignty` → 200, `private: false`,
+  `default_branch: main`; raw `main` files ALL 200: `README.md`, `LICENSE`, `NOTICE`,
+  `docs/submission/description.md`, `odd/tasks/phase5.md`.
+- T-052 acceptance: `CT-REPRO-01` (clean clone at `2f3fd32`, 300/300) and `SEC-SECRET-01`
+  (clean) recorded above; the licence register is `NOTICE` + `LICENSE` (MIT).
