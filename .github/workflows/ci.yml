@@ -1,0 +1,42 @@
+name: ci
+
+# D-T042-CI (docs/decisions.md:113-124; plan.md:1650-1660): one workflow on Node 22 for push and
+# pull request, installing from the committed lockfile with pnpm from corepack and running the
+# offline suite (NFR-08), the conformance harness and the live-probes self-test.
+# No deploy (wrangler) and no secrets. The browser probes (scripts/receipts-probe.mjs) stay a
+# local check: a hosted runner's preinstalled Chrome or Firefox is not part of this workflow
+# (the limit is recorded in docs/evidence/T-042-regression-suite.md).
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable pnpm from corepack
+        run: corepack enable
+
+      - name: Install from the committed lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Offline regression suite (core + adapters + adversarial, no E2E)
+        run: pnpm test
+
+      - name: Conformance harness
+        run: node scripts/conformance.mjs
+
+      - name: Live-probes self-test
+        run: node scripts/live-probes.mjs --self-test

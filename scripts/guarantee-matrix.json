@@ -1,0 +1,192 @@
+{
+  "schema": "agent-sovereignty-guarantee-matrix/v1",
+  "task": "T-042",
+  "testId": "GUARANTEE-MATRIX-01",
+  "sources": {
+    "matrix": "plan.md:1961-2007 (§6.8.8)",
+    "polarity": "plan.md:1238-1248 (§6.6.4 Guarantee-to-test matrix: positive and negative evidence)",
+    "mandatoryBlocks": "constitution.md:184-223 ([CONST §4] Development Workflow and Acceptance)"
+  },
+  "guarantees": [
+    {
+      "id": "[G1]",
+      "name": "deny-by-default disclosure",
+      "requirements": ["CORE-09", "SEC-04", "CRY-10"],
+      "tasks": ["T-010", "T-011", "T-021", "T-031", "T-028"],
+      "tests": ["E2E-SCN-01", "E2E-SCN-02", "IT-FLOW-01", "ADV-PEER-01", "IT-CRY-10"],
+      "testsAsWritten": "`E2E-SCN-01`, `E2E-SCN-02`, `IT-FLOW-01`, `ADV-PEER-01`, `IT-CRY-10`",
+      "positive": ["E2E-SCN-01"],
+      "negative": ["E2E-SCN-02", "IT-FLOW-01", "ADV-PEER-01", "IT-CRY-10"],
+      "acceptance": "An unallowed labelled field never appears outside origin A; a certified session with no grant is denied on every protected operation"
+    },
+    {
+      "id": "[G2]",
+      "name": "monotonic attenuation",
+      "requirements": ["CORE-04", "SEC-05", "CRY-02"],
+      "tasks": ["T-012", "T-013", "T-023"],
+      "tests": ["PT-ATT-01", "PT-ATT-02", "PT-ATT-03", "ADV-PEER-01", "IT-CRY-03"],
+      "testsAsWritten": "`PT-ATT-01…03`, `ADV-PEER-01`, `IT-CRY-03`",
+      "positive": ["PT-ATT-01"],
+      "negative": ["PT-ATT-02", "PT-ATT-03", "ADV-PEER-01", "IT-CRY-03"],
+      "acceptance": "Resulting permitted set ⊆ grantor's, across generated chains"
+    },
+    {
+      "id": "[G3]",
+      "name": "deterministic enforcement",
+      "requirements": ["CORE-01", "CORE-03", "SEC-03"],
+      "tasks": ["T-011", "T-040"],
+      "tests": ["UT-DEC-01", "UT-DEC-02", "ADV-MODEL-01"],
+      "testsAsWritten": "`UT-DEC-01`, `UT-DEC-02`, `ADV-MODEL-01`",
+      "positive": ["UT-DEC-02"],
+      "negative": ["ADV-MODEL-01", "IT-MED-01"],
+      "acceptance": "Same input, byte-identical decision record"
+    },
+    {
+      "id": "[G4]",
+      "name": "fail-closed revocation",
+      "requirements": ["CORE-05", "SEC-07", "REV-01…09"],
+      "tasks": ["T-014", "T-018", "T-019", "T-032"],
+      "tests": ["UT-REV-01", "UT-REV-04", "IT-REV-03", "IT-REV-05", "UT-REV-06", "UT-REV-07", "UT-REV-08", "IT-REV-08", "UT-REV-09", "IT-REV-09"],
+      "testsAsWritten": "`UT-REV-01`, `UT-REV-04`, `IT-REV-03`, `IT-REV-05`, `UT-REV-06`, `UT-REV-07`, `UT-REV-08`, `IT-REV-08`, `UT-REV-09`, `IT-REV-09`",
+      "positive": ["IT-REV-03"],
+      "negative": ["UT-REV-01", "UT-REV-04", "IT-REV-05", "UT-REV-06", "UT-REV-07", "UT-REV-08", "IT-REV-08", "UT-REV-09", "IT-REV-09"],
+      "acceptance": "Revoked, stale, rolled-back, badly signed or unknown status refuses; chain validity and status are separate results"
+    },
+    {
+      "id": "[G5]",
+      "name": "verifiable receipt with provenance",
+      "requirements": ["CORE-06", "SEC-10", "CORE-08", "RCP-01…08"],
+      "tasks": ["T-015", "T-019", "T-032"],
+      "tests": ["UT-RCP-01", "UT-RCP-02", "UT-RCP-03", "IT-RCP-04", "UT-RCP-05", "UT-RCP-06", "IT-RCP-07", "UT-RCP-08"],
+      "testsAsWritten": "`UT-RCP-01…03`, `IT-RCP-04`, `UT-RCP-05`, `UT-RCP-06`, `IT-RCP-07`, `UT-RCP-08`",
+      "positive": ["UT-RCP-01", "IT-RCP-04"],
+      "negative": ["UT-RCP-02", "UT-RCP-03", "UT-RCP-05", "UT-RCP-06", "IT-RCP-07", "UT-RCP-08"],
+      "acceptance": "Receipt verifies independently in browser and Node; no low-entropy commitment; a receipt is never an instrument"
+    },
+    {
+      "id": "[G6]",
+      "name": "confirmation before write",
+      "requirements": ["SEC-12"],
+      "tasks": ["T-022"],
+      "tests": ["E2E-SCN-05", "UT-ACT-01", "IT-MED-03"],
+      "testsAsWritten": "`E2E-SCN-05`, `UT-ACT-01`, `IT-MED-03`",
+      "positive": ["E2E-SCN-05"],
+      "negative": ["UT-ACT-01", "IT-MED-03"],
+      "acceptance": "A `write` action without confirmation does not execute"
+    },
+    {
+      "id": "[G7]",
+      "name": "no observability disclosure",
+      "requirements": ["CORE-07", "SEC-09", "RCP-03…05"],
+      "tasks": ["T-016", "T-042"],
+      "tests": ["SEC-OBS-01", "SEC-OBS-02", "SEC-OBS-03", "SEC-LLM-05"],
+      "testsAsWritten": "`SEC-OBS-01…03`, `SEC-LLM-05`",
+      "positive": ["SEC-OBS-01"],
+      "negative": ["SEC-OBS-02", "SEC-OBS-03", "SEC-LLM-05"],
+      "acceptance": "Zero occurrences of a protected value in logs, traces, receipts, errors, DOM"
+    },
+    {
+      "id": "[G8]",
+      "name": "complete mediation",
+      "requirements": ["SEC-06", "SEC-07", "MED-01…09"],
+      "tasks": ["T-004", "T-021", "T-024", "T-026", "T-027"],
+      "tests": ["IT-CHOKE-01", "IT-CHOKE-02", "IT-MED-01", "IT-MED-02", "IT-MED-03", "IT-MED-04", "IT-MED-05", "IT-MED-06", "IT-MED-07", "IT-MED-08", "IT-MED-09", "UT-FC-01", "IT-FC-02"],
+      "testsAsWritten": "`IT-CHOKE-01`, `IT-CHOKE-02`, `IT-MED-01…06`, `IT-MED-07`, `IT-MED-08`, `IT-MED-09`, `UT-FC-01`, `IT-FC-02`",
+      "positive": ["IT-CHOKE-01", "IT-CHOKE-02"],
+      "negative": ["IT-FC-02", "UT-FC-01", "IT-MED-06", "IT-MED-07", "IT-MED-08", "IT-MED-09"],
+      "acceptance": "Zero fetches for a refused destination; runtime module tree byte-identical; no channel inside the perimeter left undeclared"
+    },
+    {
+      "id": "[G9]",
+      "name": "labelled values absent from the model context",
+      "requirements": ["LLM-01…06"],
+      "tasks": ["T-017", "T-025"],
+      "tests": ["ADV-LLM-01", "UT-LLM-02", "ADV-LLM-03", "UT-LLM-04", "SEC-LLM-05", "SEC-LLM-06"],
+      "testsAsWritten": "`ADV-LLM-01`, `UT-LLM-02`, `ADV-LLM-03`, `UT-LLM-04`, `SEC-LLM-05`, `SEC-LLM-06`",
+      "positive": ["ADV-LLM-01", "UT-LLM-02"],
+      "negative": ["ADV-LLM-03", "UT-LLM-04", "SEC-LLM-06"],
+      "acceptance": "The captured prompt holds references and predicates only",
+      "scopeLimit": "Evidenced only at declared sinks; see the scope-limit gap below"
+    }
+  ],
+  "mandatoryBlocks": [
+    {
+      "id": "CONST4-CORE",
+      "block": "The whole security core, without exception",
+      "tasks": ["T-010", "T-011", "T-012", "T-013", "T-014", "T-015", "T-016", "T-017", "T-018", "T-019"],
+      "tasksAsWritten": "T-010…T-019",
+      "tests": ["UT-*", "PT-LABEL-*", "PT-ATT-*"],
+      "testsAsWritten": "`UT-*`, `PT-LABEL-*`, `PT-ATT-*` for every core module"
+    },
+    {
+      "id": "CONST4-ADAPTERS",
+      "block": "The OAW adapters",
+      "tasks": ["T-020", "T-021", "T-022", "T-023", "T-024", "T-025", "T-026", "T-027", "T-028"],
+      "tasksAsWritten": "T-020…T-028",
+      "tests": ["CT-TOL-*", "IT-MED-*", "IT-CHOKE-*", "IT-FC-*", "ADV-LLM-*", "IT-CRY-08"],
+      "testsAsWritten": "`CT-TOL-*`, `IT-MED-*`, `IT-CHOKE-*`, `IT-FC-*`, `ADV-LLM-*`, `IT-CRY-08`"
+    },
+    {
+      "id": "CONST4-MCP",
+      "block": "Independent authorization validation in the MCP backend",
+      "tasks": ["T-032"],
+      "tasksAsWritten": "T-032",
+      "tests": ["IT-MCP-01", "IT-MCP-02", "IT-CRY-06"],
+      "testsAsWritten": "`IT-MCP-01`, `IT-MCP-02`, `IT-CRY-06`"
+    },
+    {
+      "id": "CONST4-E2E",
+      "block": "The critical security flows of the vertical scenario, end to end",
+      "tasks": ["T-034"],
+      "tasksAsWritten": "T-034",
+      "tests": ["E2E-SCN-01", "E2E-SCN-06"],
+      "testsAsWritten": "`E2E-SCN-01` (with the refused onward flow) and `E2E-SCN-06` — two flows, S-r; `E2E-SCN-02`/`-04`/`-05` stay covered at integration level",
+      "note": "S-r: E2E-SCN-02, E2E-SCN-04 and E2E-SCN-05 stay covered at integration level under IT-FLOW-01, IT-MED-04 and IT-MED-03"
+    },
+    {
+      "id": "CONST4-PROPERTY",
+      "block": "Invariant and property testing for the label algebra and attenuation (`[CONST §4]`)",
+      "tasks": ["T-010", "T-013"],
+      "tasksAsWritten": "T-010, T-013",
+      "tests": ["PT-LABEL-01", "PT-LABEL-02", "PT-LABEL-03", "PT-LABEL-04", "PT-ATT-01", "PT-ATT-02", "PT-ATT-03"],
+      "testsAsWritten": "`PT-LABEL-01…04`, `PT-ATT-01…03`"
+    }
+  ],
+  "documentedGaps": [
+    {
+      "kind": "manual",
+      "ids": ["SEC-13"],
+      "statement": "SEC-13 (one branch per change, owner approval) and the review hours have no automated test — they are manual by nature, with the 4.0 h review reserve in 6.7.3 as their only resource: a gap in evidence, not in intent.",
+      "source": "plan.md:1991-1993 (§6.8.8)"
+    },
+    {
+      "kind": "limit-not-guarantee",
+      "limits": ["[L14]", "[L16]", "[L18]", "[L19]", "[L20]", "[L21]", "[L22]", "[L23]"],
+      "ids": ["UT-CRY-01", "IT-CRY-06", "IT-MED-08", "IT-MED-09", "IT-CRY-08", "IT-REV-09", "UT-PROXY-01", "SUB-QUOTA-01"],
+      "statement": "[L14] (trust-on-first-use key pinning), [L16] (expiry-bounded read replay in a stateless function), [L18] (redirect residual), [L19] (declared unmediated channels), [L20] (the session certificate authenticates a key, not a person), [L21] (no non-idempotent writes), [L22] (abuse control is application-level, not a hard platform limiter) and [L23] (the Free-plan quota and the 10 ms CPU limit of a Pages Function) are limits, not guarantees: the listed tests are specified to assert the documented behaviour, not a stronger property, so no test closes the residual risk.",
+      "source": "plan.md:1994-2002 (§6.8.8)"
+    },
+    {
+      "kind": "scope-limit",
+      "guarantees": ["[G9]"],
+      "limits": ["[L7]", "[L13]"],
+      "ids": [],
+      "statement": "[G9] can only be evidenced at declared sinks: a value paraphrased or re-derived in free text has no test and no mechanism, so the [G9] row cannot become a proof of non-interference for the whole system ([L7], [L13]).",
+      "source": "plan.md:2003-2005 (§6.8.8)"
+    }
+  ],
+  "historicalNote": {
+    "statement": "The plan text in plan.md:2006-2008 says every row is unexecuted (the project had not run when the plan was written). T-042 runs the offline suite and the matrix check; the note is kept as the plan's historical state, not as a current claim.",
+    "source": "plan.md:2006-2008 (§6.8.8)"
+  },
+  "resolutionNotes": {
+    "E2E-SCN-05": "S-r: the ID is kept but the flow runs at integration level under IT-MED-03",
+    "IT-FLOW-01": "S-r: planned integration-level carrier of E2E-SCN-02; tests/integration/choke-02.test.mjs names E2E-SCN-02 directly",
+    "IT-REV-03": "offline chain verification is exercised by IT-CRY-03 (tests/integration/cry-03.test.mjs: 'a chain that verifies offline is accepted')",
+    "IT-REV-05": "fail-closed unknown status is exercised by UT-REV-04 (tests/unit/revocation.test.mjs) and UT-REV-08 (tests/unit/revocation-list.test.mjs)",
+    "IT-RCP-04": "independent receipt verification is exercised by UT-RCP-01 (tests/unit/receipts.test.mjs)",
+    "IT-RCP-07": "no other test file names it; the gap stays reported",
+    "SEC-OBS-03": "error-path sanitisation assertions live in SEC-OBS-01 (tests/unit/observability.test.mjs) and tests/adversarial/adv-model-01.test.mjs",
+    "SEC-LLM-06": "the claim-scope sentence is documentation only (docs/threat-model.md, docs/evidence/T-025-llm-guard.md)"
+  }
+}
