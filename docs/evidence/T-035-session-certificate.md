@@ -268,7 +268,8 @@ no `stage`), and `GET /api/session-certificate` answers the seven public metadat
   **Follow-up 2026-12-19 (owner decision):** the spike route, its probe
   `scripts/biscuit-function-probe.mjs` and the route-list entry in
   `tests/unit/t-035-single-biscuit-instance.test.mjs` were removed from the repository; the T-009
-  evidence stays as history. Redeploy of origin B pending the owner's deploy go-ahead.
+  evidence stays as history. Origin B redeployed 2026-12-21: `GET /api/biscuit-verify` now returns
+  the static SPA fallback HTML, not the spike JSON endpoint.
 - **Committed as `997546c` locally; no push.**
 - **Origin string not URL-validated at mint (fixed 2026-12-19).** The endpoint minted a
   certificate for any `origin` safe string the request named; verification still enforced the exact
@@ -277,4 +278,9 @@ no `stage`), and `GET /api/session-certificate` answers the seven public metadat
   absolute http(s) origin (`url.origin === origin`, no path, query, fragment or credentials) with
   `malformed-input`; the byte-identical layer copies in `scenario/origin-a/layer` and
   `scenario/origin-c/layer` were refreshed; regression test
-  `tests/unit/t-035-mint-origin-validation.test.mjs`.
+  `tests/unit/t-035-mint-origin-validation.test.mjs`. Live re-observation 2026-12-21 on the
+  redeployed origin B: `https://origin-a.example/path`, `not-a-url`, `http://localhost:8191/`,
+  `ftp://origin-a.example` and `https://u@origin-a.example` each returned 400
+  `{"ok":false,"decision":"deny","reasonCode":"malformed-input"}`; a canonical
+  `https://agent-sovereignty-origin-a.pages.dev` minted 200 with a certificate
+  (`kid agent-sovereignty-2026-12-7a2bfbef`, `authenticated: false`, 900 s exp).

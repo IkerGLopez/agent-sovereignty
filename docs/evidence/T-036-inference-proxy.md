@@ -453,7 +453,23 @@ Advisories left as declared: a fallback-model attempt still consumes a second le
 per-IP count for one request (and now a second `tool_calls` row), so the session counters advance
 conservatively; `scripts/t-036-live-probe.mjs:488,514` `noProviderCallObserved` is never populated.
 
-Pending (owner go-ahead): apply `INFERENCE_D1_MIGRATIONS[0]` to the live D1
-`6908e810-0484-4021-a5fb-f005695700cc`, redeploy origin B, and re-run the live probe. The new code
-requires the column: against a table without `tool_calls` the gate fails closed
-`budget-unavailable` for every request, so migration and deploy go together.
+Live closure (2026-12-21, owner go-ahead): the migration and the deploy went together.
+1. `wrangler d1 execute agent-sovereignty-inference-budget --remote --command "ALTER TABLE
+   budget_ledger ADD COLUMN tool_calls INTEGER NOT NULL DEFAULT 0"` (OAuth login, `d1` write):
+   `has_col=1`, rows 5, committed 592900 nano-USD, tools 0 before the deploy.
+2. `wrangler pages deploy scenario/origin-b --project-name agent-sovereignty-origin-b --branch main`
+   (OAuth login, `pages` write): deployment complete (51 assets unchanged, Functions bundle
+   uploaded); every could-not-deploy window was closed because the old code ignores the new column.
+3. Live probe `node scripts/t-036-live-probe.mjs --budget-cycle --account-id
+   bbc9d0d0fbc1247fd3e3f4aa27c60834 --database-id 6908e810-0484-4021-a5fb-f005695700cc` (with the
+   temporary /tmp DNS-pin preload for the blocked pages.dev IPs and `CLOUDFLARE_API_TOKEN` taken
+   from the Windows environment variable, never written to the repo): **OK: 14/14, exit 0** —
+   valid request admitted 200 `claude-haiku-5-5` usage 10/13; refused request ledger rows 6→6,
+   committed 600400→600400 nano-USD; parallel daily-cap run admitted=3 refused=5
+   (`daily-budget-reached`) cap 3600000; committed 1159300 <= 3600000; `INFERENCE_DAILY_BUDGET_NANO`
+   restored to 2000000000 and redeployed.
+4. Live cross-turn tool-call check (temporary script outside the repo): one session, 7 turns each
+   carrying one `role:"tool"` message → statuses `[200,200,200,200,200,200,400]`, the 7th refused
+   `{"ok":false,"decision":"deny","reasonCode":"tool-call-cap-exceeded"}`; D1 ledger before 9 rows /
+   tools 0 / committed 1159300 nano-USD, after 15 rows / tools 6 / committed 1234300 nano-USD — one
+   row and one reconciled provider cost per admitted turn, none for the refused 7th.
