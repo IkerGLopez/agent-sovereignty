@@ -513,3 +513,65 @@ test("CT-SUITE-01 (offline entrypoint) and D-T042-CI: package scripts and CI kee
   assert.ok(!/secrets\./i.test(workflow), "no secrets in CI");
   assert.ok(!/receipts-probe/i.test(workflow), "browser probes stay out of CI (recorded limit)");
 });
+
+// --- Review closeout (odd/tasks/review-closeout.md S1-S4) -----------------------------------
+
+test("S1 closeout: declaration-shaped text inside a plain string literal never resolves an id", async (t) => {
+  const root = await withTempRoot(
+    {
+      "tests/unit/strings.test.mjs": [
+        'import test from "node:test";',
+        'const fixture = \'test("UT-STR-01 a declaration-shaped string literal", () => {})\';',
+        'const tpl = `test("IT-STR-02 a declaration-shaped template literal", () => {})`;',
+        'const described = "describe(\'SEC-STR-03 x\', () => {})";',
+        'const nested = { text: \'it("UT-STR-04 nested in an object literal", () => {})\' };',
+        'export const NOTE = "test(\'UT-STR-05 exported prose\')";',
+        'export const SUITE = [{ id: "ADV-STR-06", file: "tests/unit/strings.test.mjs" }];',
+        'test("a real declaration with no matrix id", () => {});',
+        "",
+      ].join("\n"),
+    },
+    t,
+  );
+  const index = await buildTestIndex(root);
+
+  for (const id of ["UT-STR-01", "IT-STR-02", "SEC-STR-03", "UT-STR-04", "UT-STR-05"]) {
+    assert.equal(
+      index.ids.has(id),
+      false,
+      `${id} appears only inside string data, never in a test declaration name, and must stay unresolved`,
+    );
+  }
+  assert.ok(index.ids.has("ADV-STR-06"), "an exported suite descriptor with an id field still resolves");
+});
+
+test("S2 closeout: UNKNOWN_UNRESOLVED_TEST_ID fails a declared id that no matrix row names", async () => {
+  const matrix = await loadMatrix(MATRIX);
+  const index = await buildTestIndex(ROOT);
+  const result = checkMatrix(
+    { ...matrix, expectedUnresolvedTestIds: [...matrix.expectedUnresolvedTestIds, "UT-ONLY-01"] },
+    { index },
+  );
+
+  assert.equal(result.ok, false, "an expected unresolved id no matrix row names fails the gate");
+  const hit = result.failures.find(
+    (item) => item.code === "UNKNOWN_UNRESOLVED_TEST_ID" && item.rowId === "UT-ONLY-01",
+  );
+  assert.ok(hit, `expected UNKNOWN_UNRESOLVED_TEST_ID, got ${JSON.stringify(result.failures)}`);
+  assert.match(hit.message, /no matrix row names it/);
+  const text = formatReport(result);
+  assert.match(text, /FAIL UT-ONLY-01 UNKNOWN_UNRESOLVED_TEST_ID/);
+  assert.match(text, /^FAILED:/m);
+});
+
+test("S2 closeout: EXPECTED_UNRESOLVED_MALFORMED fails a non-array expectedUnresolvedTestIds", async () => {
+  const matrix = await loadMatrix(MATRIX);
+  const index = await buildTestIndex(ROOT);
+  const result = checkMatrix({ ...matrix, expectedUnresolvedTestIds: "UT-REV-06" }, { index });
+
+  assert.equal(result.ok, false, "a non-array expectedUnresolvedTestIds fails the gate");
+  const hit = result.failures.find((item) => item.code === "EXPECTED_UNRESOLVED_MALFORMED");
+  assert.ok(hit, `expected EXPECTED_UNRESOLVED_MALFORMED, got ${JSON.stringify(result.failures)}`);
+  assert.match(hit.message, /expectedUnresolvedTestIds must be an array of concrete test ids/);
+  assert.match(formatReport(result), /^FAILED:/m);
+});

@@ -18,7 +18,8 @@
 // Test-id resolution: a concrete id is resolved only when it appears inside a test declaration
 // name of a `*.test.mjs` file under tests/{unit,integration,property,contract,adversarial,e2e} —
 // the name literal of a `test(...)`/`it(...)`/`describe(...)` declaration or an exported
-// suite/test declaration — never on a comment-only or prose-only mention. A wildcard pattern
+// suite/test declaration — never on a comment-only, prose-only or string-literal-only mention.
+// A wildcard pattern
 // resolves to the discovered ids matching it. Anything not resolved is reported as a gap, and the
 // matrix declares the unresolved concrete ids it expects (`expectedUnresolvedTestIds`): an
 // undeclared unresolved id and a declared id that now resolves are both failures.
@@ -71,140 +72,194 @@ export class MatrixInputError extends Error {
 const USAGE = "Usage: node scripts/guarantee-matrix.mjs [--matrix <file>] [--root <dir>]";
 
 /**
- * Replace every JavaScript comment with spaces, keeping string literals (and their escapes, and
- * line breaks) intact, so that text inside a comment can never be mistaken for code.
+ * Tokenize JavaScript source far enough to tell a test declaration name from text that only
+ * looks like one: whitespace and comments are dropped, a string or template literal becomes a
+ * single token carrying its raw content (a template with a substitution is marked dynamic and
+ * never a static name), and every other identifier, number or punctuator is its own token.
  */
-function stripComments(source) {
-  let out = "";
-  let i = 0;
+function tokenizeSource(source) {
+  const tokens = [];
   const n = source.length;
+  const isIdentStart = (ch) => /[A-Za-z_$]/.test(ch);
+  const isIdentPart = (ch) => /[A-Za-z0-9_$]/.test(ch);
+  const readQuoted = (quote, start) => {
+    let j = start + 1;
+    let value = "";
+    while (j < n) {
+      const c = source[j];
+      if (c === "\\") {
+        value += c + (source[j + 1] ?? "");
+        j += 2;
+        continue;
+      }
+      if (c === quote) return { end: j + 1, value };
+      if (c === "\n") return { end: j, value };
+      value += c;
+      j++;
+    }
+    return { end: n, value };
+  };
+  const readTemplate = (start) => {
+    let j = start + 1;
+    let value = "";
+    let dynamic = false;
+    while (j < n) {
+      const c = source[j];
+      if (c === "\\") {
+        value += c + (source[j + 1] ?? "");
+        j += 2;
+        continue;
+      }
+      if (c === "`") return { end: j + 1, value, dynamic };
+      if (c === "$" && source[j + 1] === "{") {
+        dynamic = true;
+        j += 2;
+        let depth = 1;
+        while (j < n && depth > 0) {
+          const d = source[j];
+          if (d === '"' || d === "'") {
+            j = readQuoted(d, j).end;
+            continue;
+          }
+          if (d === "`") {
+            j = readTemplate(j).end;
+            continue;
+          }
+          if (d === "{") depth++;
+          else if (d === "}") depth--;
+          j++;
+        }
+        continue;
+      }
+      value += c;
+      j++;
+    }
+    return { end: n, value, dynamic };
+  };
+  let i = 0;
   while (i < n) {
     const ch = source[i];
-    const next = source[i + 1];
-    if (ch === "/" && next === "/") {
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+      i++;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "/") {
       while (i < n && source[i] !== "\n") i++;
       continue;
     }
-    if (ch === "/" && next === "*") {
+    if (ch === "/" && source[i + 1] === "*") {
       i += 2;
-      while (i < n && !(source[i] === "*" && source[i + 1] === "/")) {
-        if (source[i] === "\n") out += "\n";
-        i++;
-      }
+      while (i < n && !(source[i] === "*" && source[i + 1] === "/")) i++;
       i += 2;
       continue;
     }
-    if (ch === '"' || ch === "'" || ch === "`") {
-      const quote = ch;
-      out += ch;
-      i++;
-      while (i < n) {
-        const c = source[i];
-        out += c;
-        if (c === "\\") {
-          out += source[i + 1] ?? "";
-          i += 2;
-          continue;
-        }
-        i++;
-        if (c === quote) break;
-        if (c === "\n" && quote !== "`") break;
-      }
+    if (ch === '"' || ch === "'") {
+      const { end, value } = readQuoted(ch, i);
+      tokens.push({ type: "string", value, dynamic: false });
+      i = end;
       continue;
     }
-    out += ch;
+    if (ch === "`") {
+      const { end, value, dynamic } = readTemplate(i);
+      tokens.push({ type: "string", value, dynamic });
+      i = end;
+      continue;
+    }
+    if (isIdentStart(ch)) {
+      let j = i + 1;
+      while (j < n && isIdentPart(source[j])) j++;
+      tokens.push({ type: "ident", value: source.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < n && /[0-9A-Za-z_.]/.test(source[j])) j++;
+      tokens.push({ type: "number", value: source.slice(i, j) });
+      i = j;
+      continue;
+    }
+    tokens.push({ type: "punct", value: ch });
     i++;
   }
-  return out;
+  return tokens;
 }
 
-// The name literal of a `test(...)`, `it(...)` or `describe(...)` declaration (any `.<variant>`).
-const DECLARATION_NAME_RE =
-  /(?<![\w.$])(?:test|it|describe)(?:\.[A-Za-z]+)?\s*\(\s*(?:"((?:[^"\\\r\n]|\\.)*)"|'((?:[^'\\\r\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/g;
-const EXPORT_START_RE = /\bexport\s+(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*/g;
-const DESCRIPTOR_ID_RE =
-  /\b(?:id|name)\s*:\s*(?:"((?:[^"\\\r\n]|\\.)*)"|'((?:[^'\\\r\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/g;
-const STRING_LITERAL_RE = /^("((?:[^"\\\r\n]|\\.)*)"|'((?:[^'\\\r\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/;
+const TEST_DECLARATION_CALLEES = new Set(["test", "it", "describe"]);
 
-/** End offset of the expression or statement that starts at `start` (bracket-balanced). */
-function expressionEnd(source, start) {
-  let depth = 0;
-  let quote = null;
-  let i = start;
-  while (i < source.length) {
-    const ch = source[i];
-    if (quote) {
-      if (ch === "\\") {
-        i += 2;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      i++;
-      continue;
+/** Names of real `test(...)`/`it(...)`/`describe(...)` declarations (any `.<variant>`). */
+function declaredCallNames(tokens) {
+  const names = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.type !== "ident" || !TEST_DECLARATION_CALLEES.has(token.value)) continue;
+    if (tokens[i - 1]?.value === ".") continue; // a property call such as `obj.test(...)`
+    let j = i + 1;
+    if (tokens[j]?.value === ".") {
+      if (tokens[j + 1]?.type !== "ident") continue;
+      j += 2;
     }
-    if (ch === '"' || ch === "'" || ch === "`") {
-      quote = ch;
-      i++;
-      continue;
-    }
-    if (ch === "(" || ch === "[" || ch === "{") {
-      depth++;
-      i++;
-      continue;
-    }
-    if (ch === ")" || ch === "]" || ch === "}") {
-      depth--;
-      i++;
-      if (depth <= 0) return i;
-      continue;
-    }
-    if ((ch === "\n" || ch === ";") && depth === 0) return i;
-    i++;
+    if (tokens[j]?.value !== "(") continue;
+    const argument = tokens[j + 1];
+    if (argument?.type === "string" && !argument.dynamic) names.push(argument.value);
   }
-  return source.length;
-}
-
-/** The declared names of exported suite/test declarations (`export const X = ...`). */
-function exportedDeclarationTexts(source) {
-  const texts = [];
-  EXPORT_START_RE.lastIndex = 0;
-  let match;
-  while ((match = EXPORT_START_RE.exec(source)) !== null) {
-    const start = match.index + match[0].length;
-    const rhs = source.slice(start, expressionEnd(source, start)).trim();
-    if (!rhs) continue;
-    if (rhs.startsWith("{") || rhs.startsWith("[")) {
-      DESCRIPTOR_ID_RE.lastIndex = 0;
-      let descriptor;
-      while ((descriptor = DESCRIPTOR_ID_RE.exec(rhs)) !== null) {
-        const text = descriptor[1] ?? descriptor[2] ?? descriptor[3] ?? "";
-        if (isNonEmptyString(text)) texts.push(text);
-      }
-    } else {
-      const literal = rhs.match(STRING_LITERAL_RE);
-      const text = literal ? (literal[2] ?? literal[3] ?? literal[4] ?? "") : "";
-      if (isNonEmptyString(text)) texts.push(text);
-    }
-  }
-  return texts;
+  return names;
 }
 
 /**
- * Every declared test or suite name in a test file's source: the name literal of each
+ * Names of exported suite/test declarations: `export const X = [...]` or `= {...}` whose literal
+ * carries `id:`/`name:` string fields. A bare exported string or arbitrary exported data is not
+ * a test declaration and names nothing.
+ */
+function exportedDeclarationNames(tokens) {
+  const names = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].type !== "ident" || tokens[i].value !== "export") continue;
+    let j = i + 1;
+    if (tokens[j]?.type !== "ident" || !["const", "let", "var"].includes(tokens[j].value)) continue;
+    j++;
+    if (tokens[j]?.type !== "ident") continue;
+    j++;
+    if (tokens[j]?.value !== "=") continue;
+    j++;
+    const first = tokens[j];
+    if (!first || (first.value !== "{" && first.value !== "[")) continue;
+    let depth = 0;
+    for (; j < tokens.length; j++) {
+      const token = tokens[j];
+      if (token.value === "{" || token.value === "[" || token.value === "(") {
+        depth++;
+        continue;
+      }
+      if (token.value === "}" || token.value === "]" || token.value === ")") {
+        depth--;
+        if (depth <= 0) break;
+        continue;
+      }
+      if (
+        token.type === "ident" &&
+        (token.value === "id" || token.value === "name") &&
+        tokens[j + 1]?.value === ":" &&
+        tokens[j + 2]?.type === "string" &&
+        !tokens[j + 2].dynamic &&
+        isNonEmptyString(tokens[j + 2].value)
+      ) {
+        names.push(tokens[j + 2].value);
+      }
+    }
+  }
+  return names;
+}
+
+/**
+ * Every declared test or suite name in a test file's source: the name literal of each real
  * `test(...)`/`it(...)`/`describe(...)` declaration and of each exported suite/test declaration.
- * Comments are stripped first, so a comment-only or prose-only mention names nothing.
+ * A comment, a plain string literal that merely contains declaration-shaped text, and any other
+ * string data name nothing.
  */
 export function extractDeclaredTestNames(source) {
-  const code = stripComments(source);
-  const names = [];
-  DECLARATION_NAME_RE.lastIndex = 0;
-  let match;
-  while ((match = DECLARATION_NAME_RE.exec(code)) !== null) {
-    const name = match[1] ?? match[2] ?? match[3] ?? "";
-    if (isNonEmptyString(name)) names.push(name);
-  }
-  names.push(...exportedDeclarationTexts(code));
-  return names;
+  const tokens = tokenizeSource(source);
+  return [...declaredCallNames(tokens), ...exportedDeclarationNames(tokens)];
 }
 
 async function walkTestFiles(dir, out) {
