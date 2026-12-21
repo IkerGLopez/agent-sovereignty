@@ -27,7 +27,7 @@ const EMAIL = "alice@example.com";
 const POSTCODE = "28001";
 const CREDENTIAL = "hunter2";
 
-test("the three failure classes and their reason codes are the frozen, documented values", () => {
+test("UT-FC-01 the three failure classes and their reason codes are the frozen, documented values", () => {
   assert.equal(
     JSON.stringify(FAILURE_CLASSES),
     JSON.stringify({

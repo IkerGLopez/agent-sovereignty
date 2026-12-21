@@ -126,7 +126,7 @@ test("IT-MED-03 a write action without confirmation does not execute", async () 
   }
 });
 
-test("IT-MED-03 a confirmed write executes once with destination and arguments shown first", async () => {
+test("IT-MED-03 / E2E-SCN-05 a confirmed write executes once with destination and arguments shown first", async () => {
   const writes = [];
   const actions = [
     {

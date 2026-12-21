@@ -115,7 +115,7 @@ test("SEC-OBS-01 clean: mediation results and ad-hoc log/trace/receipt/error rec
   assert.ok(Object.isFrozen(RECORD_KINDS));
 });
 
-test("deliberate value injection into a record fails the sanitizer (one case per kind)", () => {
+test("SEC-OBS-03 deliberate value injection into a record fails the sanitizer (one case per kind)", () => {
   // 1. a payload field outside the allow-list
   assertSanitisationError(
     () => sanitize({ kind: "log", labels: ["pii"], payload: POSTCODE }),

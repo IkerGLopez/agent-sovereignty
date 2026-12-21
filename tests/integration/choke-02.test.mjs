@@ -32,7 +32,7 @@ const SITE_DESTINATIONS = [
   { destinationOrigin: LLM_ORIGIN, action: "infer", purpose: "compose" },
 ];
 
-test("IT-CHOKE-02 the peer's returned labelled field is filtered on re-entry before it reaches the agent context", async () => {
+test("IT-CHOKE-02 / E2E-SCN-02 / IT-FLOW-01 the peer's returned labelled field is filtered on re-entry before it reaches the agent context", async () => {
   // Baseline: without the adapter the runtime's own filters accept the peer's returned field.
   const baselineFixture = createFixture();
   const realFetch = globalThis.fetch;

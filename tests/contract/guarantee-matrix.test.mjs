@@ -172,26 +172,32 @@ test("every test id named in the matrix resolves to a test file where one exists
     );
   }
 
-  // Observed T-042 traceability gaps: ids the plan addresses that still have no test file
-  // declaring them. E2E-SCN-02 and UT-FC-01 are named only in comments, so under
-  // declaration-name resolution they are gaps too (S1 of odd/tasks/phase4-followups.md).
-  const observedGaps = [
-    "E2E-SCN-02",
-    "E2E-SCN-05",
-    "IT-FLOW-01",
-    "IT-RCP-04",
-    "IT-RCP-07",
-    "IT-REV-03",
-    "IT-REV-05",
-    "SEC-LLM-06",
-    "SEC-OBS-03",
-    "UT-FC-01",
-  ];
-  for (const id of observedGaps) {
+  // Remaining T-042 traceability gaps: ids with no backing test at all (odd/tasks/review-closeout.md
+  // S3). The eight name-only gaps are now carried by the declaration name of the test that
+  // exercises their behaviour.
+  const declaredGaps = ["IT-RCP-07", "SEC-LLM-06"];
+  for (const id of declaredGaps) {
     assert.ok(
       reported.has(id),
       `${id} is reported as an unresolved test id (gap), not hidden`,
     );
+  }
+  const closedNameOnlyGaps = [
+    ["E2E-SCN-02", "tests/integration/choke-02.test.mjs"],
+    ["E2E-SCN-05", "tests/integration/med-03.test.mjs"],
+    ["IT-FLOW-01", "tests/integration/choke-02.test.mjs"],
+    ["IT-RCP-04", "tests/unit/receipts.test.mjs"],
+    ["IT-REV-03", "tests/integration/cry-03.test.mjs"],
+    ["IT-REV-05", "tests/unit/revocation.test.mjs"],
+    ["SEC-OBS-03", "tests/unit/observability.test.mjs"],
+    ["UT-FC-01", "tests/unit/fc-01.test.mjs"],
+  ];
+  for (const [id, file] of closedNameOnlyGaps) {
+    assert.ok(
+      result.resolved.get(id)?.includes(file),
+      `${id} resolves to ${file}, the declaration that exercises its behaviour`,
+    );
+    assert.equal(reported.has(id), false, `${id} is no longer reported as an unresolved gap`);
   }
   for (const pattern of result.gaps.wildcardPatterns) {
     assert.ok(pattern.resolved.length > 0, `wildcard pattern ${pattern.pattern} resolves to repo test ids`);
@@ -395,19 +401,8 @@ test("S2 R3-resolution-not-gated: unresolved ids are declared and the gate fails
   assert.ok(Array.isArray(declared), "the matrix declares its expected unresolved test ids");
   assert.deepEqual(
     [...declared].sort(),
-    [
-      "E2E-SCN-02",
-      "E2E-SCN-05",
-      "IT-FLOW-01",
-      "IT-RCP-04",
-      "IT-RCP-07",
-      "IT-REV-03",
-      "IT-REV-05",
-      "SEC-LLM-06",
-      "SEC-OBS-03",
-      "UT-FC-01",
-    ],
-    "the ten observed unresolved gaps are declared, including the two that are mention-only",
+    ["IT-RCP-07", "SEC-LLM-06"],
+    "only the two gaps with no backing test stay declared (odd/tasks/review-closeout.md S3)",
   );
 
   const index = await buildTestIndex(ROOT);
@@ -420,7 +415,7 @@ test("S2 R3-resolution-not-gated: unresolved ids are declared and the gate fails
     "declared ids stay reported as gaps, not hidden",
   );
   const text = formatReport(committed);
-  assert.match(text, /Unresolved test ids \(10\)/);
+  assert.match(text, /Unresolved test ids \(2\)/);
   assert.match(text, /declared in expectedUnresolvedTestIds/);
 
   // Direction 1: a resolved id that loses its backing test declaration fails the gate.
@@ -458,7 +453,7 @@ test("S2 PRESERVE: an explicit --matrix and --root and the argv error path behav
   const explicit = runCli(["--matrix", path.join(dir, "copy-matrix.json"), "--root", ROOT]);
   assert.equal(explicit.status, 0, `explicit --matrix and --root exit 0: ${explicit.stderr}`);
   assert.match(explicit.stdout, /^OK: 9 guarantee rows, 5 mandatory blocks/m);
-  assert.match(explicit.stdout, /Unresolved test ids \(10\)/);
+  assert.match(explicit.stdout, /Unresolved test ids \(2\)/);
 
   const usage = runCli(["--bogus"]);
   assert.equal(usage.status, 2, "an unknown option still exits 2");
