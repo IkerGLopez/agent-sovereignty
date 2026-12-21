@@ -4,8 +4,7 @@ Spec: `odd/tasks/review-closeout.md` S1–S5 (T1–T4). Source: native review
 `review-0263665039ec1515` advisory findings (R1-001, R1-002,
 R3-declaration-lexer-heuristic, R3-unproved-gating-codes), the eight name-only traceability
 gaps and the eight polarity discrepancies; user decisions 2026-12-21. Branch:
-`feat/phase4-review-closeout` (T1 `d06a9c7`, T2 `1183d4b`, T3 `d409e25`, T4 docs commit
-pending). Environment: Node v22.23.1, pnpm 12.21.0.
+`feat/phase4-review-closeout` (T1 `d06a9c7`, T2 `1183d4b`, T3 `d409e25`, T4 `d1a2af0`). Environment: Node v22.23.1, pnpm 12.21.0.
 
 ## What changed
 
@@ -19,7 +18,7 @@ pending). Environment: Node v22.23.1, pnpm 12.21.0.
 | `d409e25` (T3) | `plan.md` §6.6.4, §6.8.8 | S4: polarity map completed — `[G3]` positive adds `UT-DEC-01`, §6.8.8 `[G3]` test list adds `IT-MED-01`; `[G8]` negative adds `IT-MED-01`…`IT-MED-04`, positive adds `IT-MED-05`; `[G9]` negative adds `SEC-LLM-05`. |
 | `d409e25` (T3) | `scripts/guarantee-matrix.json` | S4: mirror `positive`/`negative` arrays and `[G3]`/`[G8]`/`[G9]` test lists match §6.6.4/§6.8.8; polarity source line updated to `plan.md:1238-1250`. |
 | `d409e25` (T3) | `tests/contract/guarantee-matrix.test.mjs` | S4: contract test pins `result.gaps.polarity.length === 0`, `Polarity discrepancies (0)` and the new classifications. 19 tests after T3. |
-| (T4) | `docs/threat-model.md`, `docs/evidence/review-closeout-1.md`, `odd/tasks/review-closeout.md`, `odd/tasks/phase4-followups.md` | S5: current-state threat-model gap lists updated for the 8 closed gaps and 0 polarity discrepancies; this evidence record; closeout task log and follow-ups log. Historical evidence records (`T-042`, `T-043`, plan T-043 results paragraph) are left as the state at their time. |
+| `d1a2af0` (T4) | `docs/threat-model.md`, `docs/evidence/review-closeout-1.md`, `odd/tasks/review-closeout.md`, `odd/tasks/phase4-followups.md` | S5: current-state threat-model gap lists updated for the 8 closed gaps and 0 polarity discrepancies; this evidence record; closeout task log and follow-ups log. Historical evidence records (`T-042`, `T-043`, plan T-043 results paragraph) are left as the state at their time. |
 
 ## S1 — declaration-name lexer (R1-001, R1-002, R3-declaration-lexer-heuristic)
 
